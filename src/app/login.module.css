@@ -51,8 +51,55 @@
   box-shadow: 0 0 16px #60a5fa55;
 }
 
-.mobileBrand {
-  background: radial-gradient(ellipse at right, #214dab, #0e1c3c 70%);
+.accessStage {
+  background: #09132f url("/unicall-ingreso.webp") center / cover no-repeat;
+}
+
+.introVideo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.accessCard {
+  border: 1px solid #a5d8ff56;
+  background: linear-gradient(145deg, #172c55f7, #0b1836fa 75%);
+  box-shadow: 0 24px 80px #0008, inset 0 1px #d5edff14;
+}
+
+.accessInput {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.875rem;
+  border: 1px solid #6483b6;
+  border-radius: 0.75rem;
+  background-color: #08152f;
+  color: #f0f7ff;
+  font-size: 1rem;
+}
+
+.accessInput[type="password"],
+.accessInput:has(+ button) {
+  padding-right: 3.5rem;
+}
+
+.accessInput:focus {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.accessButton {
+  background: linear-gradient(105deg, #a5efff, #76abff);
+  color: #091a37;
+  box-shadow: 0 8px 28px #5299f336;
+}
+
+.accessButton:hover:enabled {
+  background: linear-gradient(105deg, #c5f6ff, #9dc5ff);
 }
 
 @media (prefers-reduced-motion: no-preference) {

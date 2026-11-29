@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ChartNoAxesColumnIncreasing, Clock3, Eye, EyeOff, Headset, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, Clock3, Eye, EyeOff, Headset, LoaderCircle, ShieldCheck, Users } from "lucide-react";
 import styles from "./login.module.css";
 import { AppLogo } from "@/components/AppLogo";
 import { credentials, Role } from "@/lib/data";
@@ -12,6 +12,7 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 
 export default function LoginPage() {
   const router = useRouter();
+  const [playIntro, setPlayIntro] = useState(false);
   const [role, setRole] = useState<Role>("operator");
   const [login, setLogin] = useState(isSupabaseConfigured ? "" : credentials.operator.email);
   const [password, setPassword] = useState(isSupabaseConfigured ? "" : credentials.operator.password);
@@ -20,6 +21,16 @@ export default function LoginPage() {
   const [blockedNotice, setBlockedNotice] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState<false | "login" | "reset">(false);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    function updateMotion() {
+      setPlayIntro(motion.matches);
+    }
+    updateMotion();
+    motion.addEventListener("change", updateMotion);
+    return () => motion.removeEventListener("change", updateMotion);
+  }, []);
 
   const selectedCredentials = useMemo(() => credentials[role], [role]);
 
@@ -207,22 +218,31 @@ export default function LoginPage() {
         <p className="text-sm text-blue-200">© 2026 Unicall Blue</p>
       </aside>
 
-      <section className="flex items-center justify-center px-6 py-10 sm:px-12">
-        <div className={`w-full max-w-[420px] ${styles.formEntry}`}>
-          <div className={`mb-8 flex items-center justify-between gap-3 overflow-hidden rounded-2xl p-5 lg:hidden ${styles.mobileBrand}`}>
+      <section className={`relative isolate flex items-center justify-center overflow-hidden px-4 py-8 sm:px-8 sm:py-12 ${styles.accessStage}`}>
+        {playIntro && (
+          <video
+            className={styles.introVideo}
+            src="/unicall-ingreso.mp4"
+            poster="/unicall-ingreso.webp"
+            autoPlay
+            muted
+            playsInline
+            aria-hidden="true"
+          />
+        )}
+        <div className={`w-full max-w-[460px] rounded-[1.75rem] p-5 sm:p-8 ${styles.accessCard} ${styles.formEntry}`}>
+          <div className="mb-6 flex items-center justify-between gap-3 border-b border-sky-200/15 pb-5">
             <AppLogo inverse />
-            <div className={styles.wave} aria-hidden="true">
-              {[12, 25, 38, 22, 13].map((height, index) => (
-                <span key={height} style={{ height, animationDelay: `${index * 70}ms` }} />
-              ))}
-            </div>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-sky-200/20 bg-sky-300/10 text-sky-200">
+              <ShieldCheck size={19} aria-hidden="true" />
+            </span>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Inicia sesión</h1>
-          <p className="mt-2 text-sm text-muted">Elige tu perfil e ingresa tus credenciales.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Inicia sesión</h1>
+          <p className="mt-2 text-sm text-blue-100">Ingresa a tu espacio de operaciones.</p>
 
-          <fieldset disabled={Boolean(loading)} className="mb-6 mt-8">
-            <legend className="mb-2 text-sm font-semibold text-ink">Perfil de acceso</legend>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+          <fieldset disabled={Boolean(loading)} className="mb-5 mt-6">
+            <legend className="mb-2 text-sm font-semibold text-blue-50">Perfil de acceso</legend>
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-sky-200/15 bg-[#06112b] p-1">
               {([
                 { value: "operator", label: "Operador", Icon: Headset },
                 { value: "staff", label: "Staff", Icon: Users }
@@ -236,14 +256,14 @@ export default function LoginPage() {
                     onChange={() => changeRole(value)}
                     className="peer sr-only"
                   />
-                  <span className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-muted peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
+                  <span className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-blue-200 peer-checked:bg-[#234b99] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
                     <Icon size={17} aria-hidden="true" />
                     {label}
                   </span>
                 </label>
               ))}
             </div>
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-sm text-blue-100">
               {role === "operator" ? "Registra tus ventas y consulta tu jornada." : "Supervisa ventas, jornadas y equipo."}
             </p>
           </fieldset>
@@ -258,13 +278,13 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form className="space-y-5" onSubmit={submit} aria-busy={Boolean(loading)}>
+          <form className="space-y-4" onSubmit={submit} aria-busy={Boolean(loading)}>
             <div>
-              <label htmlFor="login" className="mb-2 block text-sm font-semibold text-ink">Correo o usuario</label>
+              <label htmlFor="login" className="mb-2 block text-sm font-semibold text-blue-50">Correo o usuario</label>
               <input
                 id="login"
                 name="username"
-                className="input-base min-h-12"
+                className={styles.accessInput}
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -275,12 +295,12 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-ink">Contraseña</label>
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-blue-50">Contraseña</label>
               <div className="relative">
                 <input
                   id="password"
                   name="password"
-                  className="input-base min-h-12 pr-14"
+                  className={`${styles.accessInput} pr-14`}
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
@@ -289,7 +309,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-muted hover:text-ink focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+                  className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-blue-200 hover:text-white focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
                   onClick={() => setShowPassword((value) => !value)}
                   aria-controls="password"
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
@@ -298,7 +318,7 @@ export default function LoginPage() {
                 </button>
               </div>
               {isSupabaseConfigured && (
-                <button type="button" className="mt-2 min-h-10 rounded text-sm font-semibold text-brand-600 hover:underline disabled:opacity-60" onClick={requestPasswordReset} disabled={Boolean(loading)}>
+                <button type="button" className="mt-2 min-h-10 rounded text-sm font-semibold text-sky-200 hover:underline disabled:opacity-60" onClick={requestPasswordReset} disabled={Boolean(loading)}>
                   {loading === "reset" ? "Enviando enlace…" : "¿Olvidaste tu contraseña?"}
                 </button>
               )}
@@ -306,24 +326,25 @@ export default function LoginPage() {
 
             {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
             {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            <button className="btn-primary min-h-12 w-full justify-center gap-2" type="submit" disabled={Boolean(loading)}>
+            <button className={`${styles.accessButton} flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-65`} type="submit" disabled={Boolean(loading)}>
               {loading === "login" ? "Ingresando…" : "Ingresar"}
+              {loading === "login" && <LoaderCircle className="motion-safe:animate-spin" size={18} aria-hidden="true" />}
               {!loading && <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </form>
 
           {role === "operator" && (
-            <p className="mt-6 border-t border-line pt-5 text-center text-sm text-muted">
+            <p className="mt-6 border-t border-sky-200/15 pt-5 text-center text-sm text-blue-100">
               ¿Eres nuevo?{" "}
-              <Link href="/operator-register" className="rounded font-semibold text-brand-600 hover:underline">
+              <Link href="/operator-register" className="rounded font-semibold text-sky-200 hover:underline">
                 Crear cuenta de operador
               </Link>
             </p>
           )}
 
           {!isSupabaseConfigured && (
-            <div className="mt-6 rounded-xl bg-soft p-4 text-xs leading-5 text-muted">
-              <p className="font-bold text-ink">Modo de prueba</p>
+            <div className="mt-6 rounded-xl border border-sky-200/15 bg-[#06112b] p-4 text-xs leading-5 text-blue-100">
+              <p className="font-bold text-white">Modo de prueba</p>
               <p>Selecciona un perfil para cargar sus credenciales de demostración.</p>
             </div>
           )}
