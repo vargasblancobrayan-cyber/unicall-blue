@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, Headset, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, Clock3, Eye, EyeOff, Headset, ShieldCheck, Users } from "lucide-react";
 import styles from "./login.module.css";
 import { AppLogo } from "@/components/AppLogo";
 import { credentials, Role } from "@/lib/data";
@@ -167,17 +167,17 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh bg-panel lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-[#0e1c3c] p-12 text-white lg:flex xl:p-16">
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-[#0e1c3c] p-10 text-white lg:flex xl:p-14">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom_right,#214dab,transparent_70%)]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-48 -z-10 size-[560px] rounded-full border border-white/15 shadow-[0_0_0_48px_#ffffff0a,0_0_0_96px_#ffffff08,0_0_0_144px_#ffffff06]" />
         <AppLogo inverse />
 
-        <div className="mt-10 max-w-md">
+        <div className="mt-8 max-w-md">
           <p className="mb-5 text-sm font-semibold text-sky-200">Plataforma de operaciones</p>
-          <h2 className="text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
+          <h2 className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-5xl">
             Tu operación, en un solo lugar.
           </h2>
-          <p className="mt-6 max-w-sm text-base leading-relaxed text-blue-100">
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-blue-100">
             Gestiona las ventas, los rechazos y las jornadas de tu equipo de call center.
           </p>
         </div>
@@ -192,12 +192,31 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
+        <ul className="mb-7 grid grid-cols-3 gap-2.5">
+          {[
+            { label: "Ventas", Icon: ChartNoAxesColumnIncreasing },
+            { label: "Jornadas", Icon: Clock3 },
+            { label: "Rechazos", Icon: ShieldCheck }
+          ].map(({ label, Icon }) => (
+            <li key={label} className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-semibold text-blue-50">
+              <Icon className="mb-2 text-sky-200" size={18} aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
         <p className="text-sm text-blue-200">© 2026 Unicall Blue</p>
       </aside>
 
       <section className="flex items-center justify-center px-6 py-10 sm:px-12">
         <div className={`w-full max-w-[420px] ${styles.formEntry}`}>
-          <div className={`mb-9 rounded-2xl px-5 py-5 lg:hidden ${styles.mobileBrand}`}><AppLogo inverse /></div>
+          <div className={`mb-8 flex items-center justify-between gap-3 overflow-hidden rounded-2xl p-5 lg:hidden ${styles.mobileBrand}`}>
+            <AppLogo inverse />
+            <div className={styles.wave} aria-hidden="true">
+              {[12, 25, 38, 22, 13].map((height, index) => (
+                <span key={height} style={{ height, animationDelay: `${index * 70}ms` }} />
+              ))}
+            </div>
+          </div>
           <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Inicia sesión</h1>
           <p className="mt-2 text-sm text-muted">Elige tu perfil e ingresa tus credenciales.</p>
 
@@ -224,6 +243,9 @@ export default function LoginPage() {
                 </label>
               ))}
             </div>
+            <p className="mt-3 text-sm text-muted">
+              {role === "operator" ? "Registra tus ventas y consulta tu jornada." : "Supervisa ventas, jornadas y equipo."}
+            </p>
           </fieldset>
 
           {blockedNotice && (

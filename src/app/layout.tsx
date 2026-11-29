@@ -18,10 +18,7 @@ export const metadata: Metadata = {
   applicationName: "Unicall Blue",
   keywords: ["call center", "operaciones", "ventas", "rechazos", "jornadas", "Unicall Blue"],
   icons: {
-    icon: [
-      { url: "/logo-v2.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" }
-    ],
+    icon: { url: "/unicall-tab.svg", type: "image/svg+xml", sizes: "any" },
     apple: "/apple-icon.png"
   },
   openGraph: {
