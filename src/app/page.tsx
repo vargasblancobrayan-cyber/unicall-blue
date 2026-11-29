@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, Headset, ShieldCheck, Users } from "lucide-react";
+import styles from "./login.module.css";
 import { AppLogo } from "@/components/AppLogo";
 import { credentials, Role } from "@/lib/data";
 import { claimOperatorDeviceSession } from "@/lib/operator-device-session";
@@ -171,7 +172,7 @@ export default function LoginPage() {
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-48 -z-10 size-[560px] rounded-full border border-white/15 shadow-[0_0_0_48px_#ffffff0a,0_0_0_96px_#ffffff08,0_0_0_144px_#ffffff06]" />
         <AppLogo inverse />
 
-        <div className="my-16 max-w-md">
+        <div className="mt-10 max-w-md">
           <p className="mb-5 text-sm font-semibold text-sky-200">Plataforma de operaciones</p>
           <h2 className="text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
             Tu operación, en un solo lugar.
@@ -181,12 +182,22 @@ export default function LoginPage() {
           </p>
         </div>
 
+        <div aria-hidden="true" className={styles.signal}>
+          <span className={styles.orbit} />
+          <span className={styles.orbit} />
+          <span className={styles.orbit} />
+          <div className={styles.wave}>
+            {[16, 30, 48, 72, 102, 64, 38, 78, 48, 24, 12].map((height, index) => (
+              <span key={index} style={{ height, animationDelay: `${index * 45}ms` }} />
+            ))}
+          </div>
+        </div>
         <p className="text-sm text-blue-200">© 2026 Unicall Blue</p>
       </aside>
 
       <section className="flex items-center justify-center px-6 py-10 sm:px-12">
-        <div className="w-full max-w-[420px]">
-          <div className="mb-10 lg:hidden"><AppLogo /></div>
+        <div className={`w-full max-w-[420px] ${styles.formEntry}`}>
+          <div className={`mb-9 rounded-2xl px-5 py-5 lg:hidden ${styles.mobileBrand}`}><AppLogo inverse /></div>
           <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Inicia sesión</h1>
           <p className="mt-2 text-sm text-muted">Elige tu perfil e ingresa tus credenciales.</p>
 
