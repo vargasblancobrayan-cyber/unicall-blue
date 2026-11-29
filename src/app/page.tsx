@@ -189,19 +189,22 @@ export default function LoginPage() {
             Consulta la actividad de tu equipo y revisa el estado de tus registros.
           </p>
 
-          <ul className="mt-8 grid gap-2 xl:grid-cols-3">
+          <div className="mt-8 border-t border-white/20 pt-3">
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#a8d7e1]">En tu panel</h3>
+          </div>
+          <ul className="mt-3 grid gap-2 xl:grid-cols-3">
             {[
-              { label: "Ventas", detail: "Registro y seguimiento", Icon: ChartNoAxesColumnIncreasing },
-              { label: "Jornadas", detail: "Horarios y turnos", Icon: Clock3 },
-              { label: "Rechazos", detail: "Revisión de solicitudes", Icon: ShieldCheck }
-            ].map(({ label, detail, Icon }) => (
-              <li key={label} className={`flex items-center gap-3 rounded-lg p-3 xl:flex-col xl:items-start xl:gap-2 ${styles.featureCard}`}>
+              { label: "Ventas", detail: "Registra pedidos y consulta su estado.", Icon: ChartNoAxesColumnIncreasing },
+              { label: "Jornadas", detail: "Consulta tus turnos y horas trabajadas.", Icon: Clock3 },
+              { label: "Rechazos", detail: "Revisa el resultado de tus solicitudes.", Icon: ShieldCheck }
+            ].map(({ label, detail, Icon }, index) => (
+              <li key={label} style={{ animationDelay: `${index * 420}ms` }} className={`flex items-start gap-3 rounded-lg p-3 xl:flex-col xl:gap-2 ${styles.featureCard} ${styles.editorialEntry}`}>
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5 text-[#a8d7e1]">
                   <Icon size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">{label}</p>
-                  <p className="text-xs leading-5 text-blue-200">{detail}</p>
+                  <p className="font-serif text-xl font-semibold leading-tight text-white">{label}</p>
+                  <p className="mt-1 text-xs leading-5 text-blue-100">{detail}</p>
                 </div>
               </li>
             ))}
@@ -212,14 +215,14 @@ export default function LoginPage() {
             className={`mt-6 flex w-full items-center gap-4 rounded-xl p-3 text-left text-white hover:border-sky-200 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 ${styles.featureCard}`}
           >
             <span className="relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-md">
-              <Image src="/unicall-tutorial.webp" alt="" fill sizes="96px" className="object-cover" />
+              <Image src="/unicall-tutorial-guiado.webp" alt="" fill sizes="96px" className="object-cover" />
               <span className="relative grid size-8 place-items-center rounded-full bg-[#142b4a] text-white">
                 <Play size={14} fill="currentColor" aria-hidden="true" />
               </span>
             </span>
             <span>
               <span className="block text-sm font-bold">Ver tutorial de Operador</span>
-              <span className="mt-1 block text-xs text-blue-200">Ventas, jornada y rechazos en 24 segundos</span>
+              <span className="mt-1 block text-xs text-blue-200">4 pasos narrados · 40 segundos</span>
             </span>
           </button>
         </div>
@@ -275,14 +278,15 @@ export default function LoginPage() {
                       onChange={() => changeRole(value)}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#465a70] peer-checked:bg-white peer-checked:text-[#142b4a] peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
+                    <span className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-transparent px-2 text-sm font-semibold text-[#465a70] hover:border-[#9badbf] peer-checked:bg-[#193b5b] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
                       <Icon size={17} aria-hidden="true" />
                       {label}
+                      <Check size={16} className={role === value ? "visible shrink-0" : "invisible shrink-0"} aria-hidden="true" />
                     </span>
                   </label>
                 ))}
               </div>
-              <p className="mt-3 text-sm text-[#465a70]">
+              <p aria-live="polite" className="mt-3 text-sm text-[#465a70]">
                 {role === "operator" ? "Registra tus ventas y consulta tu jornada." : "Supervisa ventas, jornadas y equipo."}
               </p>
             </fieldset>
@@ -408,22 +412,23 @@ export default function LoginPage() {
         </div>
         <video
           ref={tutorialVideo}
-          className="block aspect-[8/5] w-full bg-[#091731]"
+          className="block aspect-video w-full bg-[#091731]"
           controls
           playsInline
           preload="none"
-          poster="/unicall-tutorial.webp"
+          poster="/unicall-tutorial-guiado.webp"
           aria-label="Tutorial de Operador de Unicall Blue"
         >
-          <source src="/unicall-tutorial.mp4" type="video/mp4" />
+          <source src="/unicall-tutorial-guiado.mp4" type="video/mp4" />
+          <track kind="captions" src="/unicall-tutorial-guiado-es.vtt" srcLang="es" label="Español" />
         </video>
         <details className="px-4 py-4 text-sm leading-6 text-blue-100 sm:px-6">
           <summary className="cursor-pointer font-semibold text-sky-200">Leer los pasos del tutorial</summary>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>Entra al panel de Operador para consultar tu actividad.</li>
-            <li>Elige «Subir venta», completa los datos y guarda el registro.</li>
-            <li>Abre «Jornada» en el menú para consultar el estado y el historial.</li>
-            <li>Abre «Rechazos ocultos» para revisar los registros y su estado.</li>
+            <li>Entra con el perfil Operador. En el panel verás tus ventas, rechazos y el estado de tu jornada.</li>
+            <li>Elige «Subir venta», completa los datos del pedido y pulsa «Guardar registro».</li>
+            <li>En «Mi jornada» puedes consultar tus horas y calendario. Pulsa «Marcar jornada» para abrir el control del turno.</li>
+            <li>En «Rechazos ocultos», filtra por mes y consulta qué registros están pendientes, aprobados o no aprobados.</li>
           </ol>
         </details>
       </dialog>

@@ -84,3 +84,16 @@
 .tutorialDialog::backdrop {
   background: #030b1dde;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .editorialEntry {
+    animation: editorial-entry 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes editorial-entry {
+  from {
+    opacity: 0.55;
+    transform: translateY(9px);
+  }
+}
