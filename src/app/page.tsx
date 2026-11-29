@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChartNoAxesColumnIncreasing, Check, Clock3, Eye, EyeOff, Headset, LoaderCircle, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumnIncreasing, Check, Clock3, Eye, EyeOff, Headset, LoaderCircle, Play, ShieldCheck, Users, X } from "lucide-react";
 import styles from "./login.module.css";
 import { AppLogo } from "@/components/AppLogo";
 import { credentials, Role } from "@/lib/data";
@@ -12,7 +12,8 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 export default function LoginPage() {
   const [welcome, setWelcome] = useState<{ name?: string; role: Role } | null>(null);
   const welcomeHeading = useRef<HTMLHeadingElement>(null);
-  const [playIntro, setPlayIntro] = useState(false);
+  const tutorialDialog = useRef<HTMLDialogElement>(null);
+  const tutorialVideo = useRef<HTMLVideoElement>(null);
   const [role, setRole] = useState<Role>("operator");
   const [login, setLogin] = useState(isSupabaseConfigured ? "" : credentials.operator.email);
   const [password, setPassword] = useState(isSupabaseConfigured ? "" : credentials.operator.password);
@@ -21,16 +22,6 @@ export default function LoginPage() {
   const [blockedNotice, setBlockedNotice] = useState(false);
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState<false | "login" | "reset">(false);
-
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    function updateMotion() {
-      setPlayIntro(motion.matches);
-    }
-    updateMotion();
-    motion.addEventListener("change", updateMotion);
-    return () => motion.removeEventListener("change", updateMotion);
-  }, []);
 
   useEffect(() => {
     if (welcome) welcomeHeading.current?.focus();
@@ -43,6 +34,10 @@ export default function LoginPage() {
       setBlockedNotice(true);
     }
   }, []);
+
+  function openTutorial() {
+    tutorialDialog.current?.showModal();
+  }
 
   function changeRole(nextRole: Role) {
     setRole(nextRole);
@@ -182,17 +177,6 @@ export default function LoginPage() {
 
   return (
     <main className={`relative isolate grid min-h-dvh overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] ${styles.accessStage}`}>
-      {playIntro && (
-        <video
-          className={styles.introVideo}
-          src="/unicall-ingreso.mp4"
-          poster="/unicall-ingreso.webp"
-          autoPlay
-          muted
-          playsInline
-          aria-hidden="true"
-        />
-      )}
       <aside className={`relative hidden flex-col justify-center gap-8 border-r border-sky-200/15 p-10 text-white lg:flex xl:p-14 ${styles.storyPanel}`}>
         <div className="mx-auto w-full max-w-xl">
           <div className="mb-10"><AppLogo inverse /></div>
@@ -221,6 +205,19 @@ export default function LoginPage() {
               </li>
             ))}
           </ul>
+          <button
+            type="button"
+            onClick={openTutorial}
+            className={`mt-6 flex w-full items-center gap-4 rounded-2xl p-4 text-left text-white hover:border-sky-200 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 ${styles.featureCard}`}
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-200 text-[#102344]">
+              <Play size={20} fill="currentColor" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-sm font-bold">Ver tutorial de Operador</span>
+              <span className="mt-1 block text-xs text-blue-200">Ventas, jornada y rechazos en 24 segundos</span>
+            </span>
+          </button>
         </div>
       </aside>
 
@@ -370,6 +367,14 @@ export default function LoginPage() {
               </p>
             )}
 
+            <button
+              type="button"
+              onClick={openTutorial}
+              className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-200/30 text-sm font-semibold text-sky-200 hover:bg-sky-300/10 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 lg:hidden"
+            >
+              <Play size={16} aria-hidden="true" /> Ver tutorial de Operador
+            </button>
+
             {!isSupabaseConfigured && (
               <div className="mt-6 rounded-xl border border-sky-200/15 bg-[#06112b] p-4 text-xs leading-5 text-blue-100">
                 <p className="font-bold text-white">Modo de prueba</p>
@@ -379,6 +384,45 @@ export default function LoginPage() {
           </div>
         )}
       </section>
+      <dialog
+        ref={tutorialDialog}
+        className={styles.tutorialDialog}
+        aria-labelledby="tutorial-title"
+        onClose={() => tutorialVideo.current?.pause()}
+      >
+        <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <h2 id="tutorial-title" className="text-lg font-bold text-white">Cómo usar Unicall Blue</h2>
+          <form method="dialog">
+            <button
+              type="submit"
+              aria-label="Cerrar tutorial"
+              className="grid size-11 place-items-center rounded-xl text-sky-200 hover:bg-sky-300/10 focus-visible:outline focus-visible:outline-sky-200"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+        <video
+          ref={tutorialVideo}
+          className="block aspect-[8/5] w-full bg-[#091731]"
+          controls
+          playsInline
+          preload="none"
+          poster="/unicall-tutorial.webp"
+          aria-label="Tutorial de Operador de Unicall Blue"
+        >
+          <source src="/unicall-tutorial.mp4" type="video/mp4" />
+        </video>
+        <details className="px-4 py-4 text-sm leading-6 text-blue-100 sm:px-6">
+          <summary className="cursor-pointer font-semibold text-sky-200">Leer los pasos del tutorial</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Entra al panel de Operador para consultar tu actividad.</li>
+            <li>Elige «Subir venta», completa los datos y guarda el registro.</li>
+            <li>Abre «Jornada» en el menú para consultar el estado y el historial.</li>
+            <li>Abre «Rechazos ocultos» para revisar los registros y su estado.</li>
+          </ol>
+        </details>
+      </dialog>
     </main>
   );
 }
