@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Coffee, Gauge, Image as ImageIcon, Play, Plus, ShieldCheck, Square, Timer, TrendingUp, WifiOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Clock, Coffee, Gauge, Image as ImageIcon, Play, Plus, Square, Timer, TrendingUp, WifiOff } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { MetricCard } from "@/components/MetricCard";
 import { AppLayout } from "@/components/AppLayout";
@@ -619,9 +619,7 @@ export default function OperatorDashboard() {
   const performanceStatus = useMemo(() => {
     if (!performanceUpdatedAtMs) {
       return {
-        label: "Esperando archivo de Staff",
         helper: "Cuando Staff suba archivos veras aqui la ultima publicacion disponible.",
-        tone: "border-slate-200 bg-slate-50 text-slate-700",
         stale: false
       };
     }
@@ -629,9 +627,7 @@ export default function OperatorDashboard() {
     const minutesSinceUpdate = Math.max(0, Math.floor((now.getTime() - updatedDate.getTime()) / 60000));
     const stale = minutesSinceUpdate > 12 * 60;
     return {
-      label: stale ? "Datos por actualizar" : "Datos actualizados",
       helper: `Última publicación: ${formatPublicationTime(updatedDate.toISOString())}.${stale ? " Pendiente de la próxima publicación de Staff." : ""}`,
-      tone: stale ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800",
       stale
     };
   }, [now, performanceUpdatedAtMs]);
@@ -1390,240 +1386,25 @@ export default function OperatorDashboard() {
         <MetricCard label="Rechazos ocultos" value={String(selectedCommercialSummary.hiddenRejections)} helper={selectedCommercialSummary.hiddenRejections ? "Registros del período seleccionado" : "Sin casos en el período"} icon={<AlertTriangle size={18} />} />
       </section>
 
-      {showPerformancePanel ? (
-      <section className="dashboard-enter mt-5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)]">
-        <div className="flex flex-col gap-4 border-b border-line px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700"><Gauge size={20} /></span>
-            <div>
-              <p className="text-[11px] font-black uppercase text-brand-700">Control del turno</p>
-              <h2 className="text-lg font-black text-ink">Mi rendimiento de hoy</h2>
-              <p className="text-xs text-muted">Tres lecturas independientes para saber que mantener y que corregir.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="flex items-center gap-1 rounded-md bg-soft p-1">
-              <span className="px-2 text-[11px] font-black uppercase text-muted">Procesando</span>
-              <button className={`rounded px-3 py-1 text-xs font-black ${processingScope === "day" ? "bg-white text-brand-700 shadow-sm" : "text-muted"}`} onClick={() => setProcessingScope("day")}>
-                Dia
-              </button>
-              <button className={`rounded px-3 py-1 text-xs font-black ${processingScope === "month" ? "bg-white text-brand-700 shadow-sm" : "text-muted"}`} onClick={() => setProcessingScope("month")}>
-                Mes
-              </button>
-            </div>
-            <span className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-black text-brand-700">
-              Publicacion {visiblePerformanceDate}
-            </span>
-            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${performanceStatus.tone}`}>{performanceStatus.label}</span>
-          </div>
-        </div>
-        <div className={`flex items-center gap-2 border-b border-line px-5 py-2.5 text-sm font-semibold ${performanceStatus.tone}`}>
-          <span className={`h-2 w-2 shrink-0 rounded-full ${performanceStatus.stale ? "bg-amber-500" : "bg-emerald-500"}`} />
-          {performanceStatus.helper}
-        </div>
-        <div className="dashboard-card-grid grid gap-4 bg-slate-50/70 p-4 xl:grid-cols-3">
-          <article className={`dashboard-card flex min-h-[380px] flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${activeProcessingMetric?.processingFile ? "border-emerald-200" : "border-slate-200"}`}>
-            <div className="flex items-start justify-between gap-3 border-b border-line p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
-                  <CheckCircle2 size={22} />
-                </span>
-                <div>
-                  <p className="text-xs font-black uppercase text-brand-700">1. Procesando</p>
-                  <h3 className="mt-1 text-lg font-black text-ink">Ventas y calidad {processingScope === "month" ? "del mes" : "del dia"}</h3>
-                  {activeProcessingMetric?.processingFile ? <p className="mt-1 text-xs font-semibold text-muted">Publicado {formatPublicationTime(activeProcessingMetric.updatedAt)}</p> : null}
-                </div>
-              </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${activeProcessingMetric?.processingFile ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                {activeProcessingMetric?.processingFile ? "Cargado" : "Pendiente"}
-              </span>
-            </div>
-            {activeProcessingMetric?.processingFile ? (
-              <div className="flex-1 p-4">
-                <div className="grid items-center gap-3 sm:grid-cols-[180px_1fr]">
-                  <div className="relative h-44">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={processingChartData} dataKey="value" nameKey="name" innerRadius={49} outerRadius={76} paddingAngle={2} stroke="none" animationDuration={900}>
-                          {processingChartData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(value, name) => [Number(value), String(name)]} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-                      <div><p className="text-3xl font-black text-ink">{processingCaseTotal}</p><p className="text-[10px] font-black uppercase text-muted">Casos</p></div>
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    {processingChartData.map((item) => (
-                      <div key={item.name} className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2">
-                        <span className="flex items-center gap-2 text-xs font-black text-muted"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.name}</span>
-                        <strong className="text-lg text-ink">{item.value}</strong>
-                      </div>
-                    ))}
-                    <div className="flex items-center justify-between rounded-md bg-brand-50 px-3 py-2"><span className="text-xs font-black uppercase text-brand-700">Cheque</span><strong className="text-xl text-brand-700">{activeProcessingMetric.averageCheck.toFixed(2)}</strong></div>
-                  </div>
-                </div>
-                <p className="mt-2 text-center text-xs font-bold text-muted">{processingApprovalRate.toFixed(0)}% aprobado · distribucion real del archivo</p>
-                <p className={`mt-3 rounded-md px-3 py-2 text-xs font-semibold ${activeProcessingMetric.averageCheck >= 3.6 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
-                  {activeProcessingMetric.averageCheck >= 3.6 ? "Cheque dentro de la meta." : "Atencion: cheque por debajo de 3.60."}
-                </p>
-              </div>
-            ) : (
-              <p className="m-4 rounded-md bg-slate-50 p-4 text-sm text-muted">Falta que Staff suba el archivo Procesando {processingScope === "month" ? "del mes" : "del dia"}.</p>
-            )}
-          </article>
-
-          <article className={`dashboard-card flex min-h-[380px] flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${performance?.hourlyFile ? "border-emerald-200" : "border-slate-200"}`}>
-            <div className="flex items-start justify-between gap-3 border-b border-line p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-sky-50 text-sky-700">
-                  <TrendingUp size={22} />
-                </span>
-                <div>
-                  <p className="text-xs font-black uppercase text-brand-700">2. Venta por hora</p>
-                  <h3 className="mt-1 text-lg font-black text-ink">Ventas por hora</h3>
-                  {performance?.hourlyFile ? <p className="mt-1 text-xs font-semibold text-muted">Publicado {formatPublicationTime(performance.updatedAt)}</p> : null}
-                </div>
-              </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${performance?.hourlyFile ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                {performance?.hourlyFile ? "Cargado" : "Pendiente"}
-              </span>
-            </div>
-            {performance?.hourlyFile ? (
-              <div className="flex-1 p-4">
-                <div className={`rounded-md border p-4 ${hourlyDifference >= 0 ? "border-emerald-200 bg-emerald-50/70" : "border-red-200 bg-red-50/70"}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-black uppercase text-muted">Tu promedio actual</p>
-                      <p className={`mt-1 text-5xl font-black ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>{performance.salesPerHour.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-lg font-semibold text-muted">de 1,00</span></p>
-                      <p className="text-sm font-bold text-ink">ventas por hora</p>
-                    </div>
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-black ${hourlyDifference >= 0 ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}`}>
-                      {hourlyDifference >= 0 ? "Meta cumplida" : "Bajo la meta"}
-                    </span>
-                  </div>
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between text-xs font-black"><span className="text-muted">0</span><span className="text-brand-700">META 1.00</span></div>
-                    <div className="mt-2 h-3 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full transition-all duration-700 ${hourlyDifference >= 0 ? "bg-emerald-500" : "bg-red-500"}`} style={{ width: `${hourlyGoalProgress}%` }} /></div>
-                  </div>
-                  <p className={`mt-4 rounded-md bg-white px-3 py-2 text-sm font-bold ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>
-                    {hourlyDifference >= 0 ? `Vas ${hourlyDifference.toFixed(2)} por encima de la meta.` : `Te faltan ${Math.abs(hourlyDifference).toFixed(2)} ventas por hora para cumplir.`}
-                  </p>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Tiempo lista</p><p className="font-black text-ink">{formatMinutes(performance.listMinutes)}</p></div>
-                  <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Total</p><p className="font-black text-ink">{performance.totalOrders}</p></div>
-                </div>
-              </div>
-            ) : (
-              <p className="m-4 rounded-md bg-slate-50 p-4 text-sm text-muted">Falta que Staff suba Venta por hora.</p>
-            )}
-          </article>
-
-          <article className={`dashboard-card flex min-h-[380px] flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${activeSummary ? (approvedGoalOk ? "border-emerald-200" : approvedMinimumOk ? "border-amber-200" : "border-red-200") : "border-slate-200"}`}>
-            <div className="flex items-start justify-between gap-3 border-b border-line p-4">
-              <div className="flex items-start gap-3">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-md ${activeSummary ? (approvedGoalOk ? "bg-emerald-50 text-emerald-700" : approvedMinimumOk ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700") : "bg-slate-100 text-slate-600"}`}>
-                  <Gauge size={22} />
-                </span>
-                <div>
-                  <p className="text-xs font-black uppercase text-brand-700">3. Aprobado general</p>
-                  <h3 className="mt-1 text-lg font-black text-ink">Resultado general del turno</h3>
-                  {activeSummary ? (
-                    <p className="mt-1 text-xs font-semibold text-muted">
-                      Datos del {new Date(`${activeSummary.metricDate}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })} · Publicado {formatPublicationTime(activeSummary.updatedAt)}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${activeSummary ? (approvedGoalOk ? "bg-emerald-100 text-emerald-700" : approvedMinimumOk ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700") : "bg-slate-100 text-slate-600"}`}>
-                {activeSummary ? approvedStatusLabel : "Pendiente"}
-              </span>
-            </div>
-            {activeSummary ? (
-              <div className="flex-1 p-4">
-                <div className={`rounded-md border p-4 ${approvedGoalOk ? "border-emerald-200 bg-emerald-50/70" : approvedMinimumOk ? "border-amber-200 bg-amber-50/70" : "border-red-200 bg-red-50/70"}`}>
-                  <p className="text-xs font-black uppercase text-muted">Aprobado de toda la operacion</p>
-                  <div className="mt-2 flex items-end justify-between gap-3">
-                    <p className={`text-5xl font-black ${approvedGoalOk ? "text-emerald-700" : approvedMinimumOk ? "text-amber-700" : "text-red-700"}`}>{approvedRate.toFixed(1)}%</p>
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-black ${approvedGoalOk ? "bg-emerald-600 text-white" : approvedMinimumOk ? "bg-amber-500 text-amber-950" : "bg-red-600 text-white"}`}>{approvedStatusLabel}</span>
-                  </div>
-                  <div className="mt-5">
-                    <div className="relative h-4 overflow-hidden rounded-full bg-white">
-                      <div className={`h-full rounded-full transition-all duration-700 ${approvedGoalOk ? "bg-emerald-500" : approvedMinimumOk ? "bg-amber-400" : "bg-red-500"}`} style={{ width: `${Math.min(100, (approvedRate / approvedGoalRate) * 100)}%` }} />
-                    </div>
-                    <div className="mt-2 flex justify-between text-[11px] font-black"><span className="text-muted">0%</span><span className="text-amber-700">MINIMO 19%</span><span className="text-emerald-700">META 21%</span></div>
-                  </div>
-                  <p className={`mt-4 rounded-md bg-white px-3 py-2 text-sm font-bold ${approvedGoalOk ? "text-emerald-700" : approvedMinimumOk ? "text-amber-700" : "text-red-700"}`}>
-                    {approvedGoalOk ? `Superamos la meta por ${(approvedRate - approvedGoalRate).toFixed(1)} puntos.` : approvedMinimumOk ? `Cumplimos el minimo. Faltan ${(approvedGoalRate - approvedRate).toFixed(1)} puntos para la meta.` : `Faltan ${(approvedMinimumRate - approvedRate).toFixed(1)} puntos para alcanzar el minimo.`}
-                  </p>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Total</p><p className="text-xl font-black text-ink">{activeSummary.totalOrders}</p></div>
-                  <div className="rounded-md bg-emerald-50 p-3"><p className="text-xs font-bold uppercase text-emerald-700">Aprobado</p><p className="text-xl font-black text-emerald-700">{activeSummary.approvedSales}</p></div>
-                  <div className="rounded-md bg-red-50 p-3"><p className="text-xs font-bold uppercase text-red-700">Rechazo</p><p className="text-xl font-black text-red-700">{activeSummary.rejected}</p></div>
-                </div>
-              </div>
-            ) : (
-              <div className="m-4 grid flex-1 place-items-center rounded-md border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                <div>
-                  <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm"><Gauge size={22} /></span>
-                  <p className="mt-3 font-bold text-slate-700">Sin cierre general publicado</p>
-                  <p className="mt-1 max-w-[270px] text-sm text-muted">Este panel permanece vacio desde las 6:00 a. m. hasta que Staff publique el cierre general del turno.</p>
-                </div>
-              </div>
-            )}
-          </article>
-        </div>
-        {(performance || activeSummary) ? (
-          <div className="border-t border-line bg-white px-4 py-3">
-            <p className="text-xs font-bold uppercase text-muted">Que hacer ahora</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {performanceAdvice.map((item) => (
-                <span key={item} className="rounded-full bg-soft px-3 py-1.5 text-xs font-semibold text-ink">{item}</span>
-              ))}
-              {activeSummary && approvedRate < approvedMinimumRate ? (
-                <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Operacion bajo {approvedMinimumRate}%: cuida calidad y aprobacion.</span>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      </section>
-      ) : null}
-
       <section id="jornada" className="dashboard-enter mt-6 scroll-mt-20">
         <div className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
-          <div className="grid gap-3 p-4 xl:grid-cols-[1.15fr_1fr]">
+          <div className="p-4">
             <div className="space-y-3">
-              <div className={`dashboard-card relative overflow-hidden rounded-lg border p-4 ${activeShift ? "dashboard-live" : ""} ${activeFailure ? "border-red-200 bg-gradient-to-br from-red-50 to-white" : activePauseEvent ? "border-amber-200 bg-gradient-to-br from-amber-50 to-white" : activeShift ? "border-emerald-200 bg-gradient-to-br from-emerald-50 to-white" : "border-brand-100 bg-gradient-to-br from-brand-50 to-white"}`}>
-                <div className={`absolute inset-x-0 top-0 h-1 ${activeFailure ? "bg-red-500" : activePauseEvent ? "bg-amber-500" : activeShift ? "bg-emerald-500" : "bg-brand-500"}`} />
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${activeFailure ? "animate-pulse bg-red-500" : activePauseEvent ? "animate-pulse bg-amber-500" : activeShift ? "animate-pulse bg-emerald-500" : "bg-slate-400"}`} />
-                      <p className="text-xs font-black uppercase tracking-wide text-muted">Estado: {activeFailure ? "Falla activa" : activePauseEvent ? "Pausa activa" : activeShift ? "Jornada activa" : todayShiftRecord ? "Entrada registrada hoy" : "Jornada sin iniciar"}</p>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-1">
-                      <h2 className="font-mono text-4xl font-black leading-none tabular-nums text-ink sm:text-5xl">{elapsedTime}</h2>
-                      <div className="pb-1">
-                        <p className="text-sm font-black uppercase text-ink">Tiempo transcurrido</p>
-                        <p className="mt-0.5 text-xs font-semibold text-muted">
-                          {activeShift ? `Ingreso: ${activeShift.date} ${activeShift.startTime}` : todayShiftRecord ? `Ingreso registrado: ${todayShiftRecord.date} ${todayShiftRecord.startTime}` : "Sin jornada abierta"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white shadow-sm ${activeFailure ? "text-red-600" : activePauseEvent ? "text-amber-700" : activeShift ? "text-emerald-600" : "text-brand-600"}`}>
-                    {activeFailure ? <WifiOff size={24} /> : activePauseEvent ? <Coffee size={24} /> : activeShift ? <ShieldCheck size={26} /> : <Clock size={26} />}
-                  </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">Control de jornada</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {activeShift ? `Ingreso: ${activeShift.startTime}` : todayShiftRecord ? `Ingreso registrado: ${todayShiftRecord.startTime}` : "Sin jornada abierta"}
+                  </p>
                 </div>
+                {activeShift && <p className="text-2xl font-bold tabular-nums text-ink">{elapsedTime}</p>}
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-line">
-                <div className="border-b border-line bg-slate-50 px-4 py-2">
-                  <p className="text-xs font-black uppercase tracking-wide text-muted">Resumen del turno</p>
-                </div>
+              <details className="group overflow-hidden rounded-lg border border-line">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-soft [&::-webkit-details-marker]:hidden">
+                  Detalle del turno e incidencias
+                  <ChevronDown size={18} className="group-open:rotate-180" aria-hidden="true" />
+                </summary>
                 <div className="grid sm:grid-cols-3">
                   <div className="border-b border-line p-4 sm:border-b-0 sm:border-r">
                     <p className="text-xs font-bold uppercase text-muted">Hoy</p>
@@ -1636,60 +1417,25 @@ export default function OperatorDashboard() {
                   <div className="p-4">
                     <p className="text-xs font-bold uppercase text-muted">Modalidad</p>
                     <p className="mt-1 text-xl font-black text-ink">{operatorProgram.workMode} · {operatorProgram.workSchedule}</p>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                      <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-emerald-500 via-cyan to-brand-600" />
-                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {activeShift ? (
-                <div className="dashboard-card-grid grid gap-3 sm:grid-cols-2">
-                  <div className="dashboard-card relative overflow-hidden rounded-lg border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-100 p-4">
-                    <Coffee className="absolute right-4 top-4 text-amber-800/70" size={32} />
-                    <p className="text-xs font-black uppercase text-amber-900">Break tomado</p>
-                    <p className="mt-2 font-mono text-3xl font-black text-ink">{formatMinutes(restSummary.breaks)}</p>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/70">
-                      <div className="dashboard-progress h-full rounded-full bg-amber-600" style={{ width: `${Math.min(100, (restSummary.breaks / 20) * 100)}%` }} />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-amber-900">Tiempo guia: 20 min por break</p>
-                  </div>
-                  <div className="dashboard-card relative overflow-hidden rounded-lg border border-cyan/40 bg-gradient-to-br from-cyan/10 to-sky-100 p-4">
-                    <CalendarDays className="absolute right-4 top-4 text-brand-700/70" size={32} />
-                    <p className="text-xs font-black uppercase text-brand-700">Almuerzo tomado</p>
-                    <p className="mt-2 font-mono text-3xl font-black text-ink">{formatMinutes(restSummary.lunch)}</p>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/80">
-                      <div className="dashboard-progress h-full rounded-full bg-cyan" style={{ width: `${Math.min(100, (restSummary.lunch / 45) * 100)}%` }} />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-brand-700">Tiempo guia: 45 min</p>
-                  </div>
-                  <div className="dashboard-card relative overflow-hidden rounded-lg border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan/10 p-4">
-                    <Timer className="absolute right-4 top-4 text-teal-700/70" size={32} />
-                    <p className="text-xs font-black uppercase text-teal-800">Pausas adicionales</p>
-                    <p className="mt-2 font-mono text-3xl font-black text-ink">{formatMinutes(restSummary.pauses)}</p>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/80">
-                      <div className="dashboard-progress h-full rounded-full bg-teal-600" style={{ width: `${Math.min(100, (restSummary.pauses / 30) * 100)}%` }} />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-teal-800">Cafe, bano u otro motivo</p>
-                  </div>
-                  <div className="dashboard-card relative overflow-hidden rounded-lg border border-red-200 bg-gradient-to-br from-red-50 to-rose-100 p-4">
-                    <AlertTriangle className="absolute right-4 top-4 text-red-700/70" size={32} />
-                    <p className="text-xs font-black uppercase text-red-700">Fallas reportadas</p>
-                    <p className="mt-2 font-mono text-3xl font-black text-red-700">{formatMinutes(restSummary.failures)}</p>
-                    <p className="mt-7 text-xs font-semibold text-red-700">Se guarda dentro del turno</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid h-full min-h-40 place-items-center rounded-lg border border-dashed border-line bg-slate-50 p-6 text-center">
-                  <div>
-                    <Clock className="mx-auto text-brand-600" size={32} />
-                    <p className="mt-2 text-sm font-black text-ink">Aun no hay jornada activa</p>
-                    <p className="mt-1 text-xs text-muted">Inicia o reanuda para ver descansos, pausas y fallas.</p>
-                  </div>
-                </div>
-              )}
+                {activeShift && (
+                  <dl className="grid grid-cols-2 gap-3 border-t border-line bg-soft p-4 sm:grid-cols-4">
+                    {[
+                      { label: "Descanso", value: restSummary.breaks, hint: "Guía de 20 min" },
+                      { label: "Almuerzo", value: restSummary.lunch, hint: "Guía de 45 min" },
+                      { label: "Otras pausas", value: restSummary.pauses },
+                      { label: "Fallas reportadas", value: restSummary.failures }
+                    ].map(({ label, value, hint }) => (
+                      <div key={label}>
+                        <dt className="text-sm text-muted">{label}</dt>
+                        <dd className="text-lg font-bold tabular-nums text-ink">{formatMinutes(value)}</dd>
+                        {hint && <dd className="text-xs text-muted">{hint}</dd>}
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </details>
             </div>
           </div>
 
@@ -1756,7 +1502,7 @@ export default function OperatorDashboard() {
                 <Play size={18} fill="currentColor" /> {todayShiftRecord ? "Reanudar jornada registrada" : "Iniciar jornada"}
               </button>
             ) : (
-              <button className="inline-flex min-w-52 items-center justify-center gap-2 rounded-md bg-red-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-200 disabled:text-red-600" onClick={() => setFinishConfirmOpen(true)} disabled={Boolean(activeFailure || activeBreakEvent || activePauseEvent)}>
+              <button className="inline-flex min-w-52 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" onClick={() => setFinishConfirmOpen(true)} disabled={Boolean(activeFailure || activeBreakEvent || activePauseEvent)}>
                 <Square size={17} fill="currentColor" /> Finalizar jornada
               </button>
             )}
@@ -1772,24 +1518,231 @@ export default function OperatorDashboard() {
               </button>
             ) : activeShift ? (
               <>
-                <button className="inline-flex items-center justify-center gap-2 rounded-md bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3 text-sm font-bold text-amber-950 shadow-sm hover:from-amber-500 hover:to-orange-500 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => startRest("Break 1")} disabled={Boolean(activeFailure)}>
+                <button className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-3 text-sm font-semibold text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-40" onClick={() => startRest("Break 1")} disabled={Boolean(activeFailure)}>
                   <Coffee size={16} /> Break 20 min
                 </button>
-                <button className="inline-flex items-center justify-center gap-2 rounded-md bg-gradient-to-r from-cyan to-brand-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => startRest("Almuerzo")} disabled={Boolean(activeFailure)}>
+                <button className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-3 text-sm font-semibold text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-40" onClick={() => startRest("Almuerzo")} disabled={Boolean(activeFailure)}>
                   <Coffee size={16} /> Almuerzo 45 min
                 </button>
-                <button className="inline-flex items-center justify-center gap-2 rounded-md bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-40" onClick={startPause} disabled={Boolean(activeFailure)}>
+                <button className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-3 text-sm font-semibold text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-40" onClick={startPause} disabled={Boolean(activeFailure)}>
                   <Clock size={16} /> Pausa
                 </button>
               </>
             ) : null}
-            <button className="inline-flex items-center justify-center gap-2 rounded-md bg-amber-100 px-5 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => setFailureModalOpen(true)} disabled={!activeShift}>
+            <button className={`inline-flex items-center justify-center gap-2 rounded-md border px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${activeFailure ? "border-red-200 bg-red-50 text-red-700" : "border-line bg-white text-ink hover:bg-soft"}`} onClick={() => setFailureModalOpen(true)} disabled={!activeShift}>
               <WifiOff className={activeFailure ? "animate-pulse text-red-700" : ""} size={16} />
               {activeFailure ? `Falla ${failureElapsedTime}` : "Reportar falla"}
             </button>
           </div>
         </div>
       </section>
+
+      {showPerformancePanel && (
+        <section aria-labelledby="performance-title" className="card mt-5 overflow-hidden rounded-xl">
+          <div className="p-4 sm:p-5">
+            <h2 id="performance-title" className="text-lg font-bold text-ink">Mi rendimiento</h2>
+            <p className={`mt-1 text-sm ${performanceStatus.stale ? "text-amber-800" : "text-muted"}`}>{performanceStatus.helper}</p>
+            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg bg-soft px-3 py-2">
+                <dt className="text-sm text-muted">Ventas aprobadas</dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums text-ink">{performance?.processingFile ? performance.approvedSales : "–"}</dd>
+              </div>
+              <div className="rounded-lg bg-soft px-3 py-2">
+                <dt className="text-sm text-muted">Ventas por hora</dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums text-ink">
+                  {performance?.hourlyFile ? `${performance.salesPerHour.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / 1,00` : "–"}
+                </dd>
+              </div>
+              <div className="rounded-lg bg-soft px-3 py-2">
+                <dt className="text-sm text-muted">Aprobación de la operación</dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums text-ink">{activeSummary ? `${approvedRate.toLocaleString("es-CO", { maximumFractionDigits: 1 })}%` : "–"}</dd>
+              </div>
+            </dl>
+          </div>
+          <details className="group border-t border-line">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-soft sm:px-5 [&::-webkit-details-marker]:hidden">
+              Ver detalle de rendimiento
+              <ChevronDown size={18} className="group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+              <span className="text-xs text-muted">Datos publicados para {visiblePerformanceDate}</span>
+              <div className="flex items-center gap-1 rounded-md bg-soft p-1">
+                <span className="px-2 text-xs font-semibold text-muted">Ventas y calidad</span>
+                <button type="button" aria-pressed={processingScope === "day"} className={`rounded px-3 py-1 text-xs font-bold ${processingScope === "day" ? "bg-white text-brand-700 shadow-sm" : "text-muted"}`} onClick={() => setProcessingScope("day")}>Día</button>
+                <button type="button" aria-pressed={processingScope === "month"} className={`rounded px-3 py-1 text-xs font-bold ${processingScope === "month" ? "bg-white text-brand-700 shadow-sm" : "text-muted"}`} onClick={() => setProcessingScope("month")}>Mes</button>
+              </div>
+            </div>
+            <div className="grid gap-3 bg-soft p-4 xl:grid-cols-3">
+              <article className={`dashboard-card flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${activeProcessingMetric?.processingFile ? "border-emerald-200" : "border-slate-200"}`}>
+                <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                      <CheckCircle2 size={22} />
+                    </span>
+                    <div>
+                      <p className="text-xs font-black uppercase text-brand-700">Procesando</p>
+                      <h3 className="mt-1 text-lg font-black text-ink">Ventas y calidad {processingScope === "month" ? "del mes" : "del dia"}</h3>
+                      {activeProcessingMetric?.processingFile ? <p className="mt-1 text-xs font-semibold text-muted">Publicado {formatPublicationTime(activeProcessingMetric.updatedAt)}</p> : null}
+                    </div>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${activeProcessingMetric?.processingFile ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    {activeProcessingMetric?.processingFile ? "Cargado" : "Pendiente"}
+                  </span>
+                </div>
+                {activeProcessingMetric?.processingFile ? (
+                  <div className="flex-1 p-4">
+                    <div className="grid items-center gap-3 sm:grid-cols-[180px_1fr]">
+                      <div className="relative h-44">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie data={processingChartData} dataKey="value" nameKey="name" innerRadius={49} outerRadius={76} paddingAngle={2} stroke="none" animationDuration={900}>
+                              {processingChartData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                            </Pie>
+                            <Tooltip formatter={(value, name) => [Number(value), String(name)]} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+                          <div><p className="text-3xl font-black text-ink">{processingCaseTotal}</p><p className="text-[10px] font-black uppercase text-muted">Casos</p></div>
+                        </div>
+                      </div>
+                      <div className="grid gap-2">
+                        {processingChartData.map((item) => (
+                          <div key={item.name} className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2">
+                            <span className="flex items-center gap-2 text-xs font-black text-muted"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.name}</span>
+                            <strong className="text-lg text-ink">{item.value}</strong>
+                          </div>
+                        ))}
+                        <div className="flex items-center justify-between rounded-md bg-brand-50 px-3 py-2"><span className="text-xs font-black uppercase text-brand-700">Cheque</span><strong className="text-xl text-brand-700">{activeProcessingMetric.averageCheck.toFixed(2)}</strong></div>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-center text-xs font-bold text-muted">{processingApprovalRate.toFixed(0)}% aprobado · distribucion real del archivo</p>
+                    <p className={`mt-3 rounded-md px-3 py-2 text-xs font-semibold ${activeProcessingMetric.averageCheck >= 3.6 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                      {activeProcessingMetric.averageCheck >= 3.6 ? "Cheque dentro de la meta." : "Atencion: cheque por debajo de 3.60."}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="m-4 rounded-md bg-slate-50 p-4 text-sm text-muted">Falta que Staff suba el archivo Procesando {processingScope === "month" ? "del mes" : "del dia"}.</p>
+                )}
+              </article>
+
+              <article className={`dashboard-card flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${performance?.hourlyFile ? "border-emerald-200" : "border-slate-200"}`}>
+                <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-sky-50 text-sky-700">
+                      <TrendingUp size={22} />
+                    </span>
+                    <div>
+                      <p className="text-xs font-black uppercase text-brand-700">Ritmo de ventas</p>
+                      <h3 className="mt-1 text-lg font-black text-ink">Ventas por hora</h3>
+                      {performance?.hourlyFile ? <p className="mt-1 text-xs font-semibold text-muted">Publicado {formatPublicationTime(performance.updatedAt)}</p> : null}
+                    </div>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${performance?.hourlyFile ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    {performance?.hourlyFile ? "Cargado" : "Pendiente"}
+                  </span>
+                </div>
+                {performance?.hourlyFile ? (
+                  <div className="flex-1 p-4">
+                    <div className={`rounded-md border p-4 ${hourlyDifference >= 0 ? "border-emerald-200 bg-soft" : "border-red-200 bg-soft"}`}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="text-xs font-black uppercase text-muted">Tu promedio actual</p>
+                          <p className={`mt-1 text-3xl font-bold ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>{performance.salesPerHour.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-lg font-semibold text-muted">de 1,00</span></p>
+                          <p className="text-sm font-bold text-ink">ventas por hora</p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1.5 text-xs font-black ${hourlyDifference >= 0 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                          {hourlyDifference >= 0 ? "Meta cumplida" : "Bajo la meta"}
+                        </span>
+                      </div>
+                      <div className="mt-5">
+                        <div className="flex items-center justify-between text-xs font-black"><span className="text-muted">0</span><span className="text-brand-700">META 1.00</span></div>
+                        <div className="mt-2 h-3 overflow-hidden rounded-full bg-white"><div className={`h-full rounded-full transition-all duration-700 ${hourlyDifference >= 0 ? "bg-emerald-500" : "bg-red-500"}`} style={{ width: `${hourlyGoalProgress}%` }} /></div>
+                      </div>
+                      <p className={`mt-4 rounded-md bg-white px-3 py-2 text-sm font-bold ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+                        {hourlyDifference >= 0 ? `Vas ${hourlyDifference.toFixed(2)} por encima de la meta.` : `Te faltan ${Math.abs(hourlyDifference).toFixed(2)} ventas por hora para cumplir.`}
+                      </p>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Tiempo lista</p><p className="font-black text-ink">{formatMinutes(performance.listMinutes)}</p></div>
+                      <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Total</p><p className="font-black text-ink">{performance.totalOrders}</p></div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="m-4 rounded-md bg-slate-50 p-4 text-sm text-muted">Falta que Staff suba Venta por hora.</p>
+                )}
+              </article>
+
+              <article className={`dashboard-card flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm ${activeSummary ? (approvedGoalOk ? "border-emerald-200" : approvedMinimumOk ? "border-amber-200" : "border-red-200") : "border-slate-200"}`}>
+                <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+                  <div className="flex items-start gap-3">
+                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-md ${activeSummary ? (approvedGoalOk ? "bg-emerald-50 text-emerald-700" : approvedMinimumOk ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700") : "bg-slate-100 text-slate-600"}`}>
+                      <Gauge size={22} />
+                    </span>
+                    <div>
+                      <p className="text-xs font-black uppercase text-brand-700">Aprobación general</p>
+                      <h3 className="mt-1 text-lg font-black text-ink">Resultado general del turno</h3>
+                      {activeSummary ? (
+                        <p className="mt-1 text-xs font-semibold text-muted">
+                          Datos del {new Date(`${activeSummary.metricDate}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })} · Publicado {formatPublicationTime(activeSummary.updatedAt)}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${activeSummary ? (approvedGoalOk ? "bg-emerald-100 text-emerald-700" : approvedMinimumOk ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700") : "bg-slate-100 text-slate-600"}`}>
+                    {activeSummary ? approvedStatusLabel : "Pendiente"}
+                  </span>
+                </div>
+                {activeSummary ? (
+                  <div className="flex-1 p-4">
+                    <div className={`rounded-md border p-4 ${approvedGoalOk ? "border-emerald-200 bg-soft" : approvedMinimumOk ? "border-amber-200 bg-amber-50/70" : "border-red-200 bg-soft"}`}>
+                      <p className="text-xs font-black uppercase text-muted">Aprobado de toda la operacion</p>
+                      <div className="mt-2 flex items-end justify-between gap-3">
+                        <p className={`text-3xl font-bold ${approvedGoalOk ? "text-emerald-700" : approvedMinimumOk ? "text-amber-700" : "text-red-700"}`}>{approvedRate.toFixed(1)}%</p>
+                        <span className={`rounded-full px-3 py-1.5 text-xs font-black ${approvedGoalOk ? "bg-emerald-100 text-emerald-800" : approvedMinimumOk ? "bg-amber-500 text-amber-950" : "bg-red-100 text-red-800"}`}>{approvedStatusLabel}</span>
+                      </div>
+                      <div className="mt-5">
+                        <div className="relative h-4 overflow-hidden rounded-full bg-white">
+                          <div className={`h-full rounded-full transition-all duration-700 ${approvedGoalOk ? "bg-emerald-500" : approvedMinimumOk ? "bg-amber-400" : "bg-red-500"}`} style={{ width: `${Math.min(100, (approvedRate / approvedGoalRate) * 100)}%` }} />
+                        </div>
+                        <div className="mt-2 flex justify-between text-[11px] font-black"><span className="text-muted">0%</span><span className="text-amber-700">MINIMO 19%</span><span className="text-emerald-700">META 21%</span></div>
+                      </div>
+                      <p className={`mt-4 rounded-md bg-white px-3 py-2 text-sm font-bold ${approvedGoalOk ? "text-emerald-700" : approvedMinimumOk ? "text-amber-700" : "text-red-700"}`}>
+                        {approvedGoalOk ? `Superamos la meta por ${(approvedRate - approvedGoalRate).toFixed(1)} puntos.` : approvedMinimumOk ? `Cumplimos el minimo. Faltan ${(approvedGoalRate - approvedRate).toFixed(1)} puntos para la meta.` : `Faltan ${(approvedMinimumRate - approvedRate).toFixed(1)} puntos para alcanzar el minimo.`}
+                      </p>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div className="rounded-md bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-muted">Total</p><p className="text-xl font-black text-ink">{activeSummary.totalOrders}</p></div>
+                      <div className="rounded-md bg-emerald-50 p-3"><p className="text-xs font-bold uppercase text-emerald-700">Aprobado</p><p className="text-xl font-black text-emerald-700">{activeSummary.approvedSales}</p></div>
+                      <div className="rounded-md bg-red-50 p-3"><p className="text-xs font-bold uppercase text-red-700">Rechazo</p><p className="text-xl font-black text-red-700">{activeSummary.rejected}</p></div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="m-4 grid flex-1 place-items-center rounded-md border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                    <div>
+                      <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm"><Gauge size={22} /></span>
+                      <p className="mt-3 font-bold text-slate-700">Sin cierre general publicado</p>
+                      <p className="mt-1 max-w-[270px] text-sm text-muted">Este panel permanece vacio desde las 6:00 a. m. hasta que Staff publique el cierre general del turno.</p>
+                    </div>
+                  </div>
+                )}
+              </article>
+            </div>
+            {(performance || activeSummary) ? (
+              <div className="border-t border-line bg-white px-4 py-3">
+                <p className="text-xs font-bold uppercase text-muted">Qué hacer ahora</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {performanceAdvice.map((item) => (
+                    <span key={item} className="rounded-full bg-soft px-3 py-1.5 text-xs font-semibold text-ink">{item}</span>
+                  ))}
+                  {activeSummary && approvedRate < approvedMinimumRate ? (
+                    <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">Operacion bajo {approvedMinimumRate}%: cuida calidad y aprobacion.</span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </details>
+        </section>
+      )}
 
       <Modal
         title={
