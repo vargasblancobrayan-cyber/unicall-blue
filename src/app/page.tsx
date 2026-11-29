@@ -10,6 +10,19 @@ import { credentials, Role } from "@/lib/data";
 import { claimOperatorDeviceSession } from "@/lib/operator-device-session";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const loginSteps = {
+  account: "Validamos tus credenciales.",
+  profile: "Comprobamos los permisos de tu perfil.",
+  device: "Comprobamos si ya tienes una sesión en otro equipo."
+} as const;
+
+function firstName(fullName?: string) {
+  const name = fullName?.trim().split(/\s+/)[0];
+  if (!name || name !== name.toLocaleUpperCase("es-CO")) return name;
+  const [initial, ...rest] = Array.from(name.toLocaleLowerCase("es-CO"));
+  return initial.toLocaleUpperCase("es-CO") + rest.join("");
+}
+
 export default function LoginPage() {
   const [welcome, setWelcome] = useState<{ name?: string; role: Role } | null>(null);
   const welcomeHeading = useRef<HTMLHeadingElement>(null);
@@ -22,6 +35,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [blockedNotice, setBlockedNotice] = useState(false);
   const [notice, setNotice] = useState("");
+  const [loginStep, setLoginStep] = useState<keyof typeof loginSteps>("account");
   const [loading, setLoading] = useState<false | "login" | "reset">(false);
 
   useEffect(() => {
@@ -57,6 +71,7 @@ export default function LoginPage() {
 
     const supabase = getSupabaseBrowserClient();
     if (isSupabaseConfigured && supabase) {
+      setLoginStep("account");
       setLoading("login");
       const loginValue = login.trim();
       let accountEmail = loginValue;
@@ -84,6 +99,7 @@ export default function LoginPage() {
         return;
       }
 
+      setLoginStep("profile");
       const { data: profile } = await supabase
         .from("profiles")
         .select("id, full_name, username, role, status")
@@ -106,6 +122,7 @@ export default function LoginPage() {
       }
 
       if (profile.role === "operator") {
+        setLoginStep("device");
         const sessionAllowed = await claimOperatorDeviceSession();
         if (!sessionAllowed) {
           await supabase.auth.signOut();
@@ -129,7 +146,7 @@ export default function LoginPage() {
         })
       );
 
-      setWelcome({ name: profile.full_name?.trim(), role: profile.role });
+      setWelcome({ name: firstName(profile.full_name), role: profile.role });
       return;
     }
 
@@ -230,26 +247,46 @@ export default function LoginPage() {
 
       <section className="relative flex items-center justify-center px-4 py-8 sm:px-8 sm:py-12">
         {welcome ? (
-          <div className={`w-full max-w-[460px] rounded-2xl p-6 sm:p-8 ${styles.accessCard} ${styles.welcomeEntry}`}>
-            <AppLogo />
-            <div className="mt-8 grid size-14 place-items-center rounded-2xl border border-[#bdcdd9] bg-[#e6f3f4] text-[#25516c]">
-              <Check size={27} aria-hidden="true" />
+          <div className={`w-full max-w-[460px] overflow-hidden rounded-2xl ${styles.accessCard} ${styles.welcomeEntry}`}>
+            <div className={`flex items-center justify-between gap-4 px-6 py-5 sm:px-8 ${styles.accessBanner}`}>
+              <AppLogo inverse />
+              <span className="rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-white">
+                {welcome.role === "staff" ? "Staff" : "Operador"}
+              </span>
             </div>
-            <p className="mt-5 text-sm font-semibold text-[#25516c]">Acceso confirmado</p>
-            <h1 ref={welcomeHeading} tabIndex={-1} className="mt-2 break-words text-3xl font-bold tracking-tight text-[#142b4a] outline-none">
-              {welcome.name ? `Te damos la bienvenida, ${welcome.name}` : "Te damos la bienvenida"}
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#465a70]">
-              {welcome.role === "staff"
-                ? "Tu panel de Staff está listo. Desde allí puedes supervisar ventas, jornadas y equipo."
-                : "Tu panel de Operador está listo. Desde allí puedes registrar ventas y consultar tu jornada."}
-            </p>
-            <Link
-              href={welcome.role === "staff" ? "/staff-dashboard" : "/operator-dashboard"}
-              className={`${styles.accessButton} mt-7 flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold`}
-            >
-              Ir a mi panel <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+            <div className="p-6 sm:p-8">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#175347]">
+                <span className="grid size-8 place-items-center rounded-full bg-[#e1f2eb]"><Check size={17} aria-hidden="true" /></span>
+                Acceso confirmado
+              </div>
+              <h1 ref={welcomeHeading} tabIndex={-1} className="mt-4 break-words text-3xl font-bold tracking-tight text-[#142b4a] outline-none">
+                {welcome.name ? `Hola, ${welcome.name}` : "Te damos la bienvenida"}
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-[#465a70]">
+                {welcome.role === "staff"
+                  ? "Tu panel de Staff está listo. Desde allí puedes supervisar ventas, jornadas y equipo."
+                  : "Tu panel de Operador está listo. Desde allí puedes registrar ventas y consultar tu jornada."}
+              </p>
+              <Link
+                href={welcome.role === "staff" ? "/staff-dashboard" : "/operator-dashboard"}
+                className={`${styles.accessButton} mt-7 flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold`}
+              >
+                Ir a mi panel <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        ) : loading === "login" ? (
+          <div className={`w-full max-w-[460px] rounded-2xl p-6 sm:p-8 ${styles.accessCard}`}>
+            <AppLogo />
+            <div role="status" className="mt-7">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#e4eef4] px-3 py-1.5 text-xs font-bold text-[#274d65]">
+                <LoaderCircle className="motion-safe:animate-spin" size={15} aria-hidden="true" />
+                {role === "staff" ? "Acceso de Staff" : "Acceso de Operador"}
+              </div>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#142b4a]">Verificando tu acceso</h1>
+              <p className="mt-2 text-sm leading-relaxed text-[#465a70]">{loginSteps[loginStep]}</p>
+            </div>
+            <div className={styles.accessProgress} aria-hidden="true"><span /></div>
           </div>
         ) : (
           <div className={`w-full max-w-[460px] rounded-2xl p-5 sm:p-8 ${styles.accessCard} ${styles.formEntry}`}>
@@ -297,16 +334,6 @@ export default function LoginPage() {
                 <div>
                   <p className="font-bold">Acceso bloqueado</p>
                   <p className="mt-1">Comunícate con tu coordinador o supervisor para revisar el acceso.</p>
-                </div>
-              </div>
-            )}
-
-            {loading === "login" && (
-              <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-[#bdcdd9] bg-sky-300/10 p-3 text-sm text-[#465a70]">
-                <LoaderCircle className="mt-0.5 shrink-0 text-[#25516c] motion-safe:animate-spin" size={18} aria-hidden="true" />
-                <div>
-                  <p className="font-semibold text-[#142b4a]">Verificando tu acceso</p>
-                  <p className="mt-1">Estamos comprobando tu cuenta y preparando tu panel.</p>
                 </div>
               </div>
             )}
@@ -360,7 +387,7 @@ export default function LoginPage() {
               {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
               {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
               <button className={`${styles.accessButton} flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-65`} type="submit" disabled={Boolean(loading)}>
-                {loading === "login" ? "Ingresando…" : "Ingresar"}
+                Ingresar
 
                 {!loading && <ArrowRight size={18} aria-hidden="true" />}
               </button>
@@ -419,8 +446,8 @@ export default function LoginPage() {
           poster="/unicall-tutorial-guiado.webp"
           aria-label="Tutorial de Operador de Unicall Blue"
         >
-          <source src="/unicall-tutorial-guiado.mp4" type="video/mp4" />
-          <track kind="captions" src="/unicall-tutorial-guiado-es.vtt" srcLang="es" label="Español" />
+          <source src="/unicall-tutorial-co.mp4" type="video/mp4" />
+          <track kind="captions" src="/unicall-tutorial-co-es.vtt" srcLang="es" label="Español" />
         </video>
         <details className="px-4 py-4 text-sm leading-6 text-blue-100 sm:px-6">
           <summary className="cursor-pointer font-semibold text-sky-200">Leer los pasos del tutorial</summary>
