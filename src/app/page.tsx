@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, ChartNoAxesColumnIncreasing, Check, Clock3, Eye, EyeOff, Headset, LoaderCircle, Play, ShieldCheck, Users, X } from "lucide-react";
 import styles from "./login.module.css";
 import { AppLogo } from "@/components/AppLogo";
@@ -176,26 +177,26 @@ export default function LoginPage() {
   }
 
   return (
-    <main className={`relative isolate grid min-h-dvh overflow-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] ${styles.accessStage}`}>
-      <aside className={`relative hidden flex-col justify-center gap-8 border-r border-sky-200/15 p-10 text-white lg:flex xl:p-14 ${styles.storyPanel}`}>
+    <main className={`relative isolate grid min-h-dvh overflow-hidden lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] ${styles.accessStage}`}>
+      <aside className={`relative hidden flex-col justify-center gap-8 border-r border-white/10 p-10 text-white lg:flex xl:p-16 ${styles.storyPanel}`}>
         <div className="mx-auto w-full max-w-xl">
-          <div className="mb-10"><AppLogo inverse /></div>
-          <p className="mb-3 text-sm font-semibold text-sky-200">Plataforma de operaciones</p>
+          <div className="mb-12"><AppLogo inverse /></div>
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#a8d7e1]">Plataforma de operaciones</p>
           <h2 className="max-w-md text-4xl font-bold leading-[1.08] tracking-tight xl:text-5xl">
-            Tu operación, <span className="text-sky-200">en un solo lugar.</span>
+            Ventas y jornadas, en un solo panel.
           </h2>
           <p className="mt-4 max-w-sm text-base leading-relaxed text-blue-100">
-            Sigue la actividad de tu equipo de call center desde el mismo panel.
+            Consulta la actividad de tu equipo y revisa el estado de tus registros.
           </p>
 
-          <ul className="mt-8 grid gap-3 xl:grid-cols-3">
+          <ul className="mt-8 grid gap-2 xl:grid-cols-3">
             {[
               { label: "Ventas", detail: "Registro y seguimiento", Icon: ChartNoAxesColumnIncreasing },
               { label: "Jornadas", detail: "Horarios y turnos", Icon: Clock3 },
               { label: "Rechazos", detail: "Revisión de solicitudes", Icon: ShieldCheck }
             ].map(({ label, detail, Icon }) => (
-              <li key={label} className={`flex items-center gap-3 rounded-2xl p-3 xl:flex-col xl:items-start xl:gap-2 ${styles.featureCard}`}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-300/10 text-sky-200">
+              <li key={label} className={`flex items-center gap-3 rounded-lg p-3 xl:flex-col xl:items-start xl:gap-2 ${styles.featureCard}`}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5 text-[#a8d7e1]">
                   <Icon size={18} aria-hidden="true" />
                 </span>
                 <div>
@@ -208,10 +209,13 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={openTutorial}
-            className={`mt-6 flex w-full items-center gap-4 rounded-2xl p-4 text-left text-white hover:border-sky-200 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 ${styles.featureCard}`}
+            className={`mt-6 flex w-full items-center gap-4 rounded-xl p-3 text-left text-white hover:border-sky-200 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 ${styles.featureCard}`}
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-200 text-[#102344]">
-              <Play size={20} fill="currentColor" aria-hidden="true" />
+            <span className="relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-md">
+              <Image src="/unicall-tutorial.webp" alt="" fill sizes="96px" className="object-cover" />
+              <span className="relative grid size-8 place-items-center rounded-full bg-[#142b4a] text-white">
+                <Play size={14} fill="currentColor" aria-hidden="true" />
+              </span>
             </span>
             <span>
               <span className="block text-sm font-bold">Ver tutorial de Operador</span>
@@ -223,16 +227,16 @@ export default function LoginPage() {
 
       <section className="relative flex items-center justify-center px-4 py-8 sm:px-8 sm:py-12">
         {welcome ? (
-          <div className={`w-full max-w-[460px] rounded-[1.75rem] p-6 sm:p-8 ${styles.accessCard} ${styles.welcomeEntry}`}>
-            <AppLogo inverse />
-            <div className="mt-8 grid size-14 place-items-center rounded-2xl border border-sky-200/30 bg-sky-300/15 text-sky-200">
+          <div className={`w-full max-w-[460px] rounded-2xl p-6 sm:p-8 ${styles.accessCard} ${styles.welcomeEntry}`}>
+            <AppLogo />
+            <div className="mt-8 grid size-14 place-items-center rounded-2xl border border-[#bdcdd9] bg-[#e6f3f4] text-[#25516c]">
               <Check size={27} aria-hidden="true" />
             </div>
-            <p className="mt-5 text-sm font-semibold text-sky-200">Acceso confirmado</p>
-            <h1 ref={welcomeHeading} tabIndex={-1} className="mt-2 break-words text-3xl font-bold tracking-tight text-white outline-none">
+            <p className="mt-5 text-sm font-semibold text-[#25516c]">Acceso confirmado</p>
+            <h1 ref={welcomeHeading} tabIndex={-1} className="mt-2 break-words text-3xl font-bold tracking-tight text-[#142b4a] outline-none">
               {welcome.name ? `Te damos la bienvenida, ${welcome.name}` : "Te damos la bienvenida"}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-blue-100">
+            <p className="mt-3 text-sm leading-relaxed text-[#465a70]">
               {welcome.role === "staff"
                 ? "Tu panel de Staff está listo. Desde allí puedes supervisar ventas, jornadas y equipo."
                 : "Tu panel de Operador está listo. Desde allí puedes registrar ventas y consultar tu jornada."}
@@ -245,19 +249,19 @@ export default function LoginPage() {
             </Link>
           </div>
         ) : (
-          <div className={`w-full max-w-[460px] rounded-[1.75rem] p-5 sm:p-8 ${styles.accessCard} ${styles.formEntry}`}>
-            <div className="mb-6 flex items-center justify-between gap-3 border-b border-sky-200/15 pb-5">
-              <AppLogo inverse />
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-sky-200/20 bg-sky-300/10 text-sky-200">
+          <div className={`w-full max-w-[460px] rounded-2xl p-5 sm:p-8 ${styles.accessCard} ${styles.formEntry}`}>
+            <div className="mb-6 flex items-center justify-between gap-3 border-b border-[#d8e0e8] pb-5">
+              <AppLogo />
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#d8e0e8] bg-[#edf4f6] text-[#a8d7e1]">
                 <ShieldCheck size={19} aria-hidden="true" />
               </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Inicia sesión</h1>
-            <p className="mt-2 text-sm text-blue-100">Ingresa a tu espacio de operaciones.</p>
+            <h1 className="text-3xl font-bold tracking-tight text-[#142b4a] sm:text-4xl">Inicia sesión</h1>
+            <p className="mt-2 text-sm text-[#465a70]">Selecciona tu perfil para continuar.</p>
 
             <fieldset disabled={Boolean(loading)} className="mb-5 mt-6">
-              <legend className="mb-2 text-sm font-semibold text-blue-50">Perfil de acceso</legend>
-              <div className="grid grid-cols-2 gap-1 rounded-xl border border-sky-200/15 bg-[#06112b] p-1">
+              <legend className="mb-2 text-sm font-semibold text-[#263b52]">Perfil de acceso</legend>
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#d8e0e8] bg-[#eef3f6] p-1">
                 {([
                   { value: "operator", label: "Operador", Icon: Headset },
                   { value: "staff", label: "Staff", Icon: Users }
@@ -271,14 +275,14 @@ export default function LoginPage() {
                       onChange={() => changeRole(value)}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-blue-200 peer-checked:bg-[#234b99] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
+                    <span className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#465a70] peer-checked:bg-white peer-checked:text-[#142b4a] peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-disabled:opacity-60">
                       <Icon size={17} aria-hidden="true" />
                       {label}
                     </span>
                   </label>
                 ))}
               </div>
-              <p className="mt-3 text-sm text-blue-100">
+              <p className="mt-3 text-sm text-[#465a70]">
                 {role === "operator" ? "Registra tus ventas y consulta tu jornada." : "Supervisa ventas, jornadas y equipo."}
               </p>
             </fieldset>
@@ -294,10 +298,10 @@ export default function LoginPage() {
             )}
 
             {loading === "login" && (
-              <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-sky-200/30 bg-sky-300/10 p-3 text-sm text-blue-100">
-                <LoaderCircle className="mt-0.5 shrink-0 text-sky-200 motion-safe:animate-spin" size={18} aria-hidden="true" />
+              <div role="status" className="mb-5 flex items-start gap-3 rounded-xl border border-[#bdcdd9] bg-sky-300/10 p-3 text-sm text-[#465a70]">
+                <LoaderCircle className="mt-0.5 shrink-0 text-[#25516c] motion-safe:animate-spin" size={18} aria-hidden="true" />
                 <div>
-                  <p className="font-semibold text-white">Verificando tu acceso</p>
+                  <p className="font-semibold text-[#142b4a]">Verificando tu acceso</p>
                   <p className="mt-1">Estamos comprobando tu cuenta y preparando tu panel.</p>
                 </div>
               </div>
@@ -305,7 +309,7 @@ export default function LoginPage() {
 
             <form className="space-y-4" onSubmit={submit} aria-busy={Boolean(loading)}>
               <div>
-                <label htmlFor="login" className="mb-2 block text-sm font-semibold text-blue-50">Correo o usuario</label>
+                <label htmlFor="login" className="mb-2 block text-sm font-semibold text-[#263b52]">Correo o usuario</label>
                 <input
                   id="login"
                   name="username"
@@ -320,7 +324,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-2 block text-sm font-semibold text-blue-50">Contraseña</label>
+                <label htmlFor="password" className="mb-2 block text-sm font-semibold text-[#263b52]">Contraseña</label>
                 <div className="relative">
                   <input
                     id="password"
@@ -334,7 +338,7 @@ export default function LoginPage() {
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-blue-200 hover:text-white focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
+                    className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-[#465a70] hover:text-[#142b4a] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
                     onClick={() => setShowPassword((value) => !value)}
                     aria-controls="password"
                     aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
@@ -343,7 +347,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 {isSupabaseConfigured && (
-                  <button type="button" className="mt-2 min-h-10 rounded text-sm font-semibold text-sky-200 hover:underline disabled:opacity-60" onClick={requestPasswordReset} disabled={Boolean(loading)}>
+                  <button type="button" className="mt-2 min-h-10 rounded text-sm font-semibold text-[#25516c] hover:underline disabled:opacity-60" onClick={requestPasswordReset} disabled={Boolean(loading)}>
                     {loading === "reset" ? "Enviando enlace…" : "¿Olvidaste tu contraseña?"}
                   </button>
                 )}
@@ -359,9 +363,9 @@ export default function LoginPage() {
             </form>
 
             {role === "operator" && (
-              <p className="mt-6 border-t border-sky-200/15 pt-5 text-center text-sm text-blue-100">
+              <p className="mt-6 border-t border-[#d8e0e8] pt-5 text-center text-sm text-[#465a70]">
                 ¿Eres nuevo?{" "}
-                <Link href="/operator-register" className="rounded font-semibold text-sky-200 hover:underline">
+                <Link href="/operator-register" className="rounded font-semibold text-[#25516c] hover:underline">
                   Crear cuenta de operador
                 </Link>
               </p>
@@ -370,14 +374,14 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={openTutorial}
-              className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-200/30 text-sm font-semibold text-sky-200 hover:bg-sky-300/10 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 lg:hidden"
+              className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#bdcdd9] text-sm font-semibold text-[#25516c] hover:bg-sky-300/10 focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-sky-200 lg:hidden"
             >
               <Play size={16} aria-hidden="true" /> Ver tutorial de Operador
             </button>
 
             {!isSupabaseConfigured && (
-              <div className="mt-6 rounded-xl border border-sky-200/15 bg-[#06112b] p-4 text-xs leading-5 text-blue-100">
-                <p className="font-bold text-white">Modo de prueba</p>
+              <div className="mt-6 rounded-xl border border-[#d8e0e8] bg-[#eef3f6] p-4 text-xs leading-5 text-[#465a70]">
+                <p className="font-bold text-[#142b4a]">Modo de prueba</p>
                 <p>Selecciona un perfil para cargar sus credenciales de demostración.</p>
               </div>
             )}

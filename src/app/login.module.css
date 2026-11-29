@@ -1,21 +1,21 @@
 .accessStage {
-  background: #09132f url("/unicall-ingreso.webp") center / cover no-repeat;
+  background: radial-gradient(ellipse at bottom right, #2b4354, #172c43 55%, #12243a);
 }
 
 .accessCard {
   border: 1px solid #a5d8ff56;
-  background: linear-gradient(145deg, #172c55f7, #0b1836fa 75%);
-  box-shadow: 0 24px 80px #0008, inset 0 1px #d5edff14;
+  background: #f8fafb;
+  box-shadow: 0 24px 72px #08152860;
 }
 
 .accessInput {
   width: 100%;
   min-height: 3rem;
   padding: 0.65rem 0.875rem;
-  border: 1px solid #6483b6;
+  border: 1px solid #9badbf;
   border-radius: 0.75rem;
-  background-color: #08152f;
-  color: #f0f7ff;
+  background-color: #fff;
+  color: #172c43;
   font-size: 1rem;
 }
 
@@ -25,18 +25,18 @@
 }
 
 .accessInput:focus {
-  outline: 2px solid #7dd3fc;
+  outline: 2px solid #36708a;
   outline-offset: 2px;
 }
 
 .accessButton {
-  background: linear-gradient(105deg, #a5efff, #76abff);
-  color: #091a37;
-  box-shadow: 0 8px 28px #5299f336;
+  background: #193b5b;
+  color: #fff;
+  box-shadow: 0 4px 12px #193b5b25;
 }
 
 .accessButton:hover:enabled {
-  background: linear-gradient(105deg, #c5f6ff, #9dc5ff);
+  background: #285471;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -61,12 +61,12 @@
 }
 
 .storyPanel {
-  background: linear-gradient(140deg, #091630f2 0%, #11264cb8 65%, #11264c57 100%);
+  background: linear-gradient(145deg, #101e30 0%, #18334d 100%);
 }
 
 .featureCard {
-  border: 1px solid #a5d8ff42;
-  background: linear-gradient(135deg, #294b798f, #10203fe8);
+  border: 1px solid #c4d7e330;
+  background: #ffffff08;
 }
 
 .tutorialDialog {
