@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -11,13 +12,15 @@ import {
   XAxis,
   YAxis
 } from "recharts";
-import { Eye, PackageCheck, ReceiptText, ShoppingCart, Users } from "lucide-react";
+import { ArrowRight, ArrowLeftRight, Eye, ShieldCheck, PackageCheck, ReceiptText, ShoppingCart, Users } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { EmptyState } from "@/components/EmptyState";
 import { MetricCard } from "@/components/MetricCard";
 import { Modal } from "@/components/Modal";
-import { CommercialRecord, ShiftRecord, readStoredRecords, readStoredShiftRecords } from "@/lib/records";
-import { loadCommercialRecords } from "@/lib/cloud-records";
+import { CommercialRecord, ShiftRecord, readStoredRecords, readStoredShiftRecords, readStoredShiftChangeRequests } from "@/lib/records";
+import { loadStaffShiftChangeRequests } from "@/lib/cloud-schedules";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { commercialMonthRange, loadCommercialRecords } from "@/lib/cloud-records";
 
 function recordDateValue(record: CommercialRecord) {
   return (record.recordDate || record.createdAt || "").slice(0, 10);
@@ -38,6 +41,11 @@ function workedHoursForRecord(record: ShiftRecord) {
 export default function StaffDashboard() {
   const [records, setRecords] = useState<CommercialRecord[]>([]);
   const [shiftRecords, setShiftRecords] = useState<ShiftRecord[]>([]);
+  const [pendingRejections, setPendingRejections] = useState<number | null>(null);
+  const [pendingShiftChanges, setPendingShiftChanges] = useState<number | null>(null);
+  const [reportDate, setReportDate] = useState("");
+  const [campaignFilter, setCampaignFilter] = useState("");
+  const [performanceFilter, setPerformanceFilter] = useState("");
   const [selectedOperator, setSelectedOperator] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,6 +56,22 @@ export default function StaffDashboard() {
       .then(setRecords)
       .catch(() => setRecords(readStoredRecords()));
     setShiftRecords(readStoredShiftRecords());
+
+    const month = today.toISOString().slice(0, 7);
+    loadCommercialRecords({ ...commercialMonthRange(month), recordTypes: ["hidden_rejection"], limit: 220 })
+      .then((items) => setPendingRejections(items.filter(({ hiddenRejectionStatus }) =>
+        !hiddenRejectionStatus || ["Pendiente", "En revision"].includes(hiddenRejectionStatus)
+      ).length))
+      .catch(() => setPendingRejections(null));
+
+    const requests = isSupabaseConfigured
+      ? loadStaffShiftChangeRequests(month)
+      : Promise.resolve(readStoredShiftChangeRequests());
+    requests
+      .then((items) => setPendingShiftChanges(items.filter(({ workDate, status }) =>
+        workDate.startsWith(month) && status === "Pendiente"
+      ).length))
+      .catch(() => setPendingShiftChanges(null));
   }, []);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -82,17 +106,19 @@ export default function StaffDashboard() {
     return { total, bestDay, average };
   }, [salesByDay]);
 
+  const selectedDate = reportDate || today;
+
   const operatorPerformance = useMemo(() => {
     const operatorNames = new Set<string>();
-    records.forEach((record) => operatorNames.add(record.operator || "Sin operador"));
-    shiftRecords.forEach((record) => operatorNames.add(record.operator || "Sin operador"));
+    records.filter((record) => recordDateValue(record) === selectedDate).forEach((record) => operatorNames.add(record.operator || "Sin operador"));
+    shiftRecords.filter((record) => record.date === selectedDate).forEach((record) => operatorNames.add(record.operator || "Sin operador"));
 
     return Array.from(operatorNames).map((operator) => {
       const operatorRecords = records.filter((record) => (record.operator || "Sin operador") === operator);
-      const todayRecords = operatorRecords.filter((record) => recordDateValue(record) === today);
+      const todayRecords = operatorRecords.filter((record) => recordDateValue(record) === selectedDate);
       const sales = todayRecords.filter((record) => record.type === "sale");
       const hours = shiftRecords
-        .filter((record) => record.operator === operator && record.date === today)
+        .filter((record) => record.operator === operator && record.date === selectedDate)
         .reduce((total, record) => total + workedHoursForRecord(record), 0);
       const soldUnits = sales.reduce((total, record) => total + soldUnitsFromTreatment(record.treatment), 0);
       const averageCheck = sales.length ? soldUnits / sales.length : 0;
@@ -108,17 +134,17 @@ export default function StaffDashboard() {
         averageCheck
       };
     });
-  }, [records, shiftRecords, today]);
+  }, [records, shiftRecords, selectedDate]);
 
   const selectedDetails = useMemo(() => {
     if (!selectedOperator) return [];
     return records.filter(
       (record) =>
         (record.operatorUsername || record.operator) === selectedOperator &&
-        recordDateValue(record) === today &&
+        recordDateValue(record) === selectedDate &&
         record.type === "sale"
     );
-  }, [records, selectedOperator, today]);
+  }, [records, selectedOperator, selectedDate]);
 
   const totals = useMemo(() => {
     const todayRecords = records.filter((record) => recordDateValue(record) === today);
@@ -137,8 +163,14 @@ export default function StaffDashboard() {
     };
   }, [records, shiftRecords, today]);
 
+  const campaigns = Array.from(new Set(operatorPerformance.map(({ campaign }) => campaign))).sort();
+  const filteredPerformance = operatorPerformance.filter((item) =>
+    (!campaignFilter || item.campaign === campaignFilter) &&
+    (!performanceFilter || (item.salesPerHour >= 1 ? "goal" : "below") === performanceFilter)
+  );
+
   return (
-    <AppLayout role="staff" title="Panel de staff">
+    <AppLayout role="staff" title="Operación del equipo">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Operadores con jornada" value={String(totals.activeOperators)} helper="Registrados hoy" icon={<Users size={18} />} />
         <MetricCard label="Ventas hoy" value={String(totals.todaySales)} helper="Meta: 1 por hora" icon={<ShoppingCart size={18} />} />
@@ -146,21 +178,109 @@ export default function StaffDashboard() {
         <MetricCard label="Cheque promedio" value={totals.averageCheck ? totals.averageCheck.toFixed(2) : "-"} helper="Unidades vendidas / compras" icon={<ReceiptText size={18} />} />
       </div>
 
+      <section aria-labelledby="staff-pending" className="card mt-6 rounded-xl p-5">
+        <h2 id="staff-pending" className="text-lg font-bold text-ink">Pendientes operativos</h2>
+        <div className="mt-4 grid gap-2 md:grid-cols-3">
+          {[
+            { name: "Pedidos por seguir", detail: `${totals.followUps} registrados hoy`, href: "/staff-sales", Icon: PackageCheck },
+            { name: "Rechazos ocultos", detail: pendingRejections === null ? "Abrir bandeja" : `${pendingRejections} por revisar este mes`, href: "/staff-hidden-rejections", Icon: ShieldCheck },
+            { name: "Cambios de turno", detail: pendingShiftChanges === null ? "Abrir solicitudes" : `${pendingShiftChanges} por revisar este mes`, href: "/staff-shift-changes", Icon: ArrowLeftRight }
+          ].map(({ name, detail, href, Icon }) => (
+            <Link key={href} href={href} className="flex items-center gap-3 rounded-lg border border-line p-3 text-ink hover:bg-soft">
+              <Icon className="shrink-0 text-brand-700" size={18} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{name}</span>
+                <span className="block text-xs text-muted">{detail}</span>
+              </span>
+              <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6 card overflow-hidden">
+        <div className="border-b border-line p-5">
+          <h2 className="text-lg font-bold text-ink">Desempeño por operador</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <label className="text-sm font-semibold text-ink">Fecha
+              <select className="input-base mt-1" value={selectedDate} onChange={(event) => { setReportDate(event.target.value); setCampaignFilter(""); }}>
+                {salesByDay.slice().reverse().map((day) => <option key={day.date} value={day.date}>{day.date === today ? "Hoy" : day.label}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-ink">Campaña
+              <select className="input-base mt-1" value={campaignFilter} onChange={(event) => setCampaignFilter(event.target.value)}>
+                <option value="">Todas</option>
+                {campaigns.map((campaign) => <option key={campaign}>{campaign}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-ink">Estado de la meta
+              <select className="input-base mt-1" value={performanceFilter} onChange={(event) => setPerformanceFilter(event.target.value)}>
+                <option value="">Todos</option>
+                <option value="goal">En meta</option>
+                <option value="below">Bajo la meta</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px]">
+            <thead className="bg-soft text-left text-xs uppercase text-muted">
+              <tr>
+                <th className="table-cell">Operador</th>
+                <th className="table-cell">Campaña</th>
+                <th className="table-cell">Ventas</th>
+                <th className="table-cell">Horas</th>
+                <th className="table-cell">Ventas / hora</th>
+                <th className="table-cell">Cheque promedio</th>
+                <th className="table-cell">Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPerformance.length ? (
+                filteredPerformance.map((operator) => (
+                <tr key={operator.operator}>
+                  <td className="table-cell font-semibold">{operator.username}</td>
+                  <td className="table-cell">{operator.campaign}</td>
+                  <td className="table-cell">{operator.sales}</td>
+                  <td className="table-cell">{operator.hours.toFixed(1)} / 10</td>
+                  <td className={`table-cell font-bold ${operator.salesPerHour < 1 ? "text-amber-700" : "text-emerald-700"}`}>{operator.salesPerHour.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <span className="block text-xs font-medium text-muted">{operator.salesPerHour < 1 ? "Bajo la meta" : "En meta"}</span>
+                  </td>
+                  <td className="table-cell">{operator.averageCheck ? operator.averageCheck.toFixed(2) : "-"}</td>
+                  <td className="table-cell">
+                    <button className="btn-secondary py-1.5" onClick={() => setSelectedOperator(operator.username)}>
+                      <Eye size={15} /> Ver pedidos
+                    </button>
+                  </td>
+                </tr>
+                ))
+              ) : (
+                <tr>
+                  <td className="table-cell text-muted" colSpan={7}>
+                    No hay registros que coincidan con los filtros.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section className="mt-6">
         <div className="card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5">
             <div>
-              <p className="text-xs font-bold uppercase text-brand-700">Ultimos 7 dias</p>
-              <h2 className="mt-1 text-lg font-black text-ink">Ventas por dia</h2>
-              <p className="mt-1 text-sm text-muted">Lectura rapida para detectar picos, dias bajos y ritmo semanal.</p>
+              <p className="text-xs font-bold uppercase text-brand-700">Últimos 7 días</p>
+              <h2 className="mt-1 text-lg font-black text-ink">Ventas por día</h2>
+              <p className="mt-1 text-sm text-muted">Tendencia de ventas registradas.</p>
             </div>
-            <div className="grid min-w-72 grid-cols-3 overflow-hidden rounded-md border border-line bg-soft text-center">
+            <div className="grid w-full sm:w-auto grid-cols-3 overflow-hidden rounded-md border border-line bg-soft text-center">
               <div className="p-3">
                 <p className="text-xs font-bold uppercase text-muted">Total</p>
                 <p className="mt-1 text-xl font-black text-ink">{salesChartSummary.total}</p>
               </div>
               <div className="border-x border-line p-3">
-                <p className="text-xs font-bold uppercase text-muted">Mejor dia</p>
+                <p className="text-xs font-bold uppercase text-muted">Mejor día</p>
                 <p className="mt-1 text-xl font-black text-emerald-700">{salesChartSummary.bestDay?.ventas || 0}</p>
               </div>
               <div className="p-3">
@@ -169,7 +289,7 @@ export default function StaffDashboard() {
               </div>
             </div>
           </div>
-          <div className="h-80 px-4 py-5">
+          {salesChartSummary.total > 0 ? <div className="h-64 px-4 py-5">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={salesByDay} margin={{ top: 24, right: 14, bottom: 6, left: 0 }}>
                 <defs>
@@ -191,53 +311,7 @@ export default function StaffDashboard() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </div>
-      </section>
-
-      <section className="mt-6 card overflow-hidden">
-        <div className="border-b border-line p-5">
-          <h2 className="text-lg font-bold text-ink">Desempeno de hoy por operador</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px]">
-            <thead className="bg-soft text-left text-xs uppercase text-muted">
-              <tr>
-                <th className="table-cell">Operador</th>
-                <th className="table-cell">Campana</th>
-                <th className="table-cell">Ventas hoy</th>
-                <th className="table-cell">Horas hoy</th>
-                <th className="table-cell">Ventas / hora</th>
-                <th className="table-cell">Cheque promedio</th>
-                <th className="table-cell">Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {operatorPerformance.length ? (
-                operatorPerformance.map((operator) => (
-                <tr key={operator.operator} className={operator.salesPerHour < 1 ? "bg-red-50" : undefined}>
-                  <td className="table-cell font-semibold">{operator.username}</td>
-                  <td className="table-cell">{operator.campaign}</td>
-                  <td className="table-cell">{operator.sales}</td>
-                  <td className="table-cell">{operator.hours.toFixed(1)} / 10</td>
-                  <td className={`table-cell font-bold ${operator.salesPerHour < 1 ? "text-amber-700" : "text-emerald-700"}`}>{operator.salesPerHour.toFixed(2)}</td>
-                  <td className="table-cell">{operator.averageCheck ? operator.averageCheck.toFixed(2) : "-"}</td>
-                  <td className="table-cell">
-                    <button className="btn-secondary py-1.5" onClick={() => setSelectedOperator(operator.username)}>
-                      <Eye size={15} /> Ver pedidos
-                    </button>
-                  </td>
-                </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="table-cell text-muted" colSpan={7}>
-                    Aun no hay registros de hoy para calcular desempeno.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          </div> : <p className="p-5 text-sm text-muted">No hay ventas registradas en los últimos siete días.</p>}
         </div>
       </section>
 
@@ -274,7 +348,7 @@ export default function StaffDashboard() {
               ))}
             </div>
           ) : (
-            <EmptyState title="Sin movimientos" description="No hay movimientos registrados hoy para este usuario." />
+            <EmptyState title="Sin movimientos" description="No hay movimientos registrados para este usuario en la fecha seleccionada." />
           )}
           <button className="btn-secondary w-full justify-center" onClick={() => setSelectedOperator(null)}>Cerrar</button>
         </div>

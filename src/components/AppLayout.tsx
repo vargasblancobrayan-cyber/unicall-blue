@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   Bell,
+  ChartNoAxesColumnIncreasing,
   CheckCircle2,
   Clock3,
   CreditCard,
@@ -33,7 +34,7 @@ import { focusRefreshThrottleMs, notificationPollMs } from "@/lib/usage-controls
 const nav = {
   operator: [
     { label: "Panel", href: "/operator-dashboard", icon: Home },
-    { label: "Galeria", href: "/operator-gallery", icon: Headphones },
+    { label: "Galería", href: "/operator-gallery", icon: Headphones },
     { label: "Mis pedidos", href: "/operator-orders", icon: PackageCheck },
     { label: "Pagos", href: "/operator-payments", icon: CreditCard },
     { label: "Certificados", href: "/operator-certificates", icon: FileText },
@@ -44,20 +45,28 @@ const nav = {
     { label: "Panel operativo", href: "/staff-dashboard", icon: Home },
     { label: "Operadores", href: "/staff-operators", icon: Users },
     { label: "Staff", href: "/staff-users", icon: UserCog },
-    { label: "Galeria", href: "/staff-gallery", icon: Headphones },
+    { label: "Galería", href: "/staff-gallery", icon: Headphones },
     { label: "Seguimiento", href: "/staff-sales", icon: CheckCircle2 },
     { label: "Rechazos ocultos", href: "/staff-hidden-rejections", icon: ShieldCheck },
     { label: "Pagos", href: "/staff-payments", icon: CreditCard },
     { label: "Certificados", href: "/staff-certificates", icon: FileText },
     { label: "Breaks y almuerzos", href: "/staff-schedules", icon: Clock3 },
     { label: "Cambios de turno", href: "/staff-shift-changes", icon: ArrowLeftRight },
-    { label: "Avisos", href: "/staff-notifications", icon: Bell }
+    { label: "Avisos", href: "/staff-notifications", icon: Bell },
+    { label: "Estadísticas", href: "/staff-performance", icon: ChartNoAxesColumnIncreasing },
+    { label: "Reportes", href: "/staff-reports", icon: FileText }
   ]
 };
 
+const staffNavGroups = [
+  { label: "Operación", paths: ["/staff-dashboard", "/staff-sales", "/staff-hidden-rejections", "/staff-payments"] },
+  { label: "Equipo", paths: ["/staff-operators", "/staff-users", "/staff-schedules", "/staff-shift-changes", "/staff-certificates", "/staff-gallery", "/staff-notifications"] },
+  { label: "Reportes", paths: ["/staff-performance", "/staff-reports"] }
+];
+
 const staffPanelTabs = [
   { label: "Panel", href: "/staff-dashboard" },
-  { label: "Estadisticas", href: "/staff-performance" },
+  { label: "Estadísticas", href: "/staff-performance" },
   { label: "Reportes", href: "/staff-reports" }
 ];
 
@@ -219,114 +228,91 @@ export function AppLayout({
     );
   }
 
-  return (
-    <div className="min-h-screen bg-soft">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-line bg-white p-4 lg:block">
-        <AppLogo />
-        {role === "operator" && profile ? (
-          <div className="mt-5 rounded-md border border-brand-100 bg-brand-50 p-3">
-            <p className="text-xs font-bold uppercase text-brand-700">Operador conectado</p>
-            <p className="mt-1 truncate text-sm font-bold text-ink">{profile.fullName}</p>
-            <p className="mt-0.5 truncate text-xs font-semibold text-muted">{profile.username}</p>
-          </div>
-        ) : null}
-        <nav className="mt-8 space-y-1">
-          {visibleNav.map((item) => {
-            const Icon = item.icon;
-            const baseHref = item.href.split("#")[0];
-            const active =
-              pathname === baseHref ||
-              (role === "staff" && baseHref === "/staff-notifications" && pathname === "/staff-notification-history") ||
-              (role === "staff" &&
-                baseHref === "/staff-dashboard" &&
-                ["/staff-performance", "/staff-reports"].includes(pathname)) ||
-              (role === "staff" &&
-                baseHref === "/staff-schedules" &&
-                staffScheduleTabs.some((tab) => tab.href === pathname));
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
-                  active ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-soft hover:text-ink"
-                }`}
-              >
-                <Icon size={18} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <Link href="/" onClick={signOut} className="absolute bottom-4 left-4 right-4 btn-secondary justify-center">
-          <LogOut size={16} />
-          Salir
-        </Link>
-      </aside>
+  const sidebarGroups = role === "staff"
+    ? staffNavGroups.map(({ label, paths }) => ({
+        label,
+        items: paths.flatMap((path) => visibleNav.filter((item) => item.href === path))
+      }))
+    : [{ label: "Mi espacio", items: visibleNav }];
 
-      {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-white p-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <AppLogo />
-              <button
-                type="button"
-                aria-label="Cerrar menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-soft hover:text-ink"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            {role === "operator" && profile ? (
-              <div className="mt-4 rounded-md border border-brand-100 bg-brand-50 p-3">
-                <p className="text-xs font-bold uppercase text-brand-700">Operador conectado</p>
-                <p className="mt-1 truncate text-sm font-bold text-ink">{profile.fullName}</p>
-                <p className="mt-0.5 truncate text-xs font-semibold text-muted">{profile.username}</p>
-              </div>
-            ) : null}
-            <nav className="mt-5 flex-1 space-y-1 pb-6">
-              {visibleNav.map((item) => {
-                const Icon = item.icon;
-                const baseHref = item.href.split("#")[0];
-                const active =
-                  pathname === baseHref ||
-                  (role === "staff" && baseHref === "/staff-notifications" && pathname === "/staff-notification-history") ||
-                  (role === "staff" &&
-                    baseHref === "/staff-dashboard" &&
-                    ["/staff-performance", "/staff-reports"].includes(pathname)) ||
-                  (role === "staff" &&
-                    baseHref === "/staff-schedules" &&
-                    staffScheduleTabs.some((tab) => tab.href === pathname));
+  function renderSidebar(mobile = false) {
+    return (
+      <>
+        <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-4">
+          <AppLogo inverse />
+          {mobile && (
+            <button
+              type="button"
+              aria-label="Cerrar menú"
+              onClick={() => setMobileMenuOpen(false)}
+              className="grid size-10 place-items-center rounded-lg text-slate-200 hover:bg-white/10"
+            >
+              <X size={20} />
+            </button>
+          )}
+        </div>
+        {role === "operator" && profile && (
+          <div className="mb-3 shrink-0 rounded-lg border border-white/15 bg-white/5 px-3 py-2">
+            <p className="text-xs text-slate-300">Operador conectado</p>
+            <p className="mt-1 truncate text-sm font-semibold text-white" title={profile.fullName}>{profile.fullName}</p>
+            <p className="truncate text-xs text-slate-300">{profile.username}</p>
+          </div>
+        )}
+        <nav aria-label="Menú principal" className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-3">
+          {sidebarGroups.map(({ label, items }) => (
+            <div key={label} className="space-y-1">
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-300">{label}</p>
+              {items.map(({ label: itemLabel, href, icon: Icon }) => {
+                const active = pathname === href ||
+                  (href === "/staff-notifications" && pathname === "/staff-notification-history");
                 return (
                   <Link
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium ${
-                      active ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-soft hover:text-ink"
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
+                    className={`flex min-h-9 items-center gap-3 rounded-lg border-l-2 px-3 py-1.5 text-sm font-medium ${
+                      active ? "border-sky-300 bg-white/15 text-white" : "border-transparent text-slate-200 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <Icon size={19} />
-                    {item.label}
+                    <Icon size={17} aria-hidden="true" />
+                    {itemLabel}
                   </Link>
                 );
               })}
-            </nav>
-            <Link href="/" onClick={signOut} className="btn-secondary w-full justify-center">
-              <LogOut size={16} />
-              Salir
-            </Link>
+            </div>
+          ))}
+        </nav>
+        <Link href="/" onClick={signOut} className="mt-3 flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 text-sm font-semibold text-white hover:bg-white/10">
+          <LogOut size={16} aria-hidden="true" />
+          Salir
+        </Link>
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-soft">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[#112742] p-4 lg:flex">
+        {renderSidebar()}
+      </aside>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
+          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[#112742] p-4 shadow-2xl">
+            {renderSidebar(true)}
           </aside>
         </div>
-      ) : null}
+      )}
 
       <main className="lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-4 lg:px-8" style={{height: "calc(4rem + env(safe-area-inset-top))"}}>
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              aria-label="Abrir menu"
+              aria-label="Abrir menú"
+              aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-line bg-white text-ink lg:hidden"
             >
@@ -337,23 +323,18 @@ export function AppLayout({
                 {role === "staff" ? "Vista Staff" : "Vista Operador"}
               </p>
               <h1 className="truncate text-lg font-bold text-ink sm:text-xl">{title}</h1>
-              {role === "operator" && profile ? (
-                <p className="mt-0.5 truncate text-xs font-semibold text-brand-700">
-                  Operador: {profile.fullName} · {profile.username}
-                </p>
-              ) : null}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="hidden items-center gap-2 text-sm text-muted md:flex">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              {isSupabaseConfigured ? "Base central conectada" : "Modo local de respaldo"}
+              {isSupabaseConfigured ? "Datos centralizados" : "Modo local"}
             </div>
             <AppThemeControl role={role} profile={profile} />
             <NotificationCenter role={role} />
           </div>
         </header>
-        <div className="p-3 pb-20 sm:p-4 lg:p-8 lg:pb-8">
+        <div className="mx-auto max-w-[1600px] p-3 pb-20 sm:p-5 lg:p-8">
           {showStaffPanelTabs ? (
             <div className="mb-5 rounded-md border border-line bg-white p-2">
               <div className="flex flex-wrap gap-2">

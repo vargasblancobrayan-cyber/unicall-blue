@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Coffee, Gauge, Image as ImageIcon, Play, Plus, ShieldCheck, Square, Timer, TrendingUp, WifiOff } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { MetricCard } from "@/components/MetricCard";
 import { AppLayout } from "@/components/AppLayout";
 import { Modal } from "@/components/Modal";
 import { DayNavigator, MonthNavigator } from "@/components/PeriodNavigator";
@@ -629,9 +630,7 @@ export default function OperatorDashboard() {
     const stale = minutesSinceUpdate > 12 * 60;
     return {
       label: stale ? "Datos por actualizar" : "Datos actualizados",
-      helper: stale
-        ? `Ultima carga hace ${Math.floor(minutesSinceUpdate / 60)}h ${minutesSinceUpdate % 60}m. Espera la proxima publicacion de Staff.`
-        : `Ultima carga ${updatedDate.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}. Se reemplaza con cada archivo nuevo.`,
+      helper: `Última publicación: ${formatPublicationTime(updatedDate.toISOString())}.${stale ? " Pendiente de la próxima publicación de Staff." : ""}`,
       tone: stale ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800",
       stale
     };
@@ -1321,6 +1320,38 @@ export default function OperatorDashboard() {
 
   return (
     <AppLayout role="operator" title="Panel de operador">
+      <section aria-labelledby="turn-summary" className="mb-5 overflow-hidden rounded-xl bg-[#183551] p-5 text-white sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="turn-summary" className="text-xl font-bold">Mi turno</h2>
+            <p className="mt-1 text-sm text-sky-100">
+              {activeFailure ? "Falla en curso" : activePauseEvent ? "En pausa" : activeBreakEvent ? `${activeBreakEvent.type} en curso` : activeShift ? "Jornada en curso" : todayShiftRecord ? "Jornada registrada" : "Jornada sin iniciar"}
+            </p>
+          </div>
+          <div className="rounded-lg border border-white/20 bg-white/10 px-4 py-2">
+            <p className="text-xs text-sky-100">Tiempo registrado</p>
+            <p className="text-2xl font-bold tabular-nums">{activeShift ? elapsedTime : todayShiftRecord ? `${(todayShiftRecord.workedHours || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })} h` : "00:00:00"}</p>
+          </div>
+        </div>
+        <div id="ventas" className="mt-5 flex flex-wrap gap-2">
+          {activeShift ? (
+            <a href="#jornada" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-[#183551] hover:bg-sky-100">
+              <Timer size={17} aria-hidden="true" /> Gestionar jornada
+            </a>
+          ) : (
+            <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-[#183551] hover:bg-sky-100" onClick={() => todayShiftRecord ? resumeTodayShift() : setStartConfirmOpen(true)}>
+              <Play size={17} aria-hidden="true" /> {todayShiftRecord ? "Reanudar jornada" : "Iniciar jornada"}
+            </button>
+          )}
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-sky-200 px-4 text-sm font-bold text-[#183551] hover:bg-sky-100" onClick={() => openModal("sale")}>
+            <Plus size={17} aria-hidden="true" /> Registrar venta
+          </button>
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/35 px-4 text-sm font-semibold text-white hover:bg-white/10" onClick={() => openModal("hidden-rejection")}>
+            <AlertTriangle size={17} aria-hidden="true" /> Reportar rechazo
+          </button>
+        </div>
+      </section>
+
       <section className="dashboard-enter card mb-3 flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex rounded-md bg-soft p-1">
           <button className={`rounded px-4 py-2 text-sm font-bold ${metricPeriod === "day" ? "bg-white text-brand-700 shadow-sm" : "text-muted"}`} onClick={() => setMetricPeriod("day")}>Día</button>
@@ -1354,84 +1385,9 @@ export default function OperatorDashboard() {
         </section>
       ) : null}
 
-      <section className="dashboard-card-grid grid gap-3 sm:grid-cols-3">
-        <div className="dashboard-card relative overflow-hidden rounded-md border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
-          <span className="dashboard-sheen" />
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wide text-emerald-700">Ventas del {metricPeriod === "day" ? "dia" : "mes"}</p>
-              <p className="mt-2 text-4xl font-black text-emerald-700">{selectedCommercialSummary.sales}</p>
-            </div>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-emerald-100 text-emerald-700">
-              <TrendingUp size={22} />
-            </span>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-md bg-white/75 px-3 py-2 text-xs font-bold text-emerald-800">
-            <span>{metricPeriod === "day" ? "Fecha seleccionada" : "Mes seleccionado"}</span>
-            <span className="rounded-full bg-emerald-100 px-2 py-1">Activo</span>
-          </div>
-        </div>
-        <div className="dashboard-card relative overflow-hidden rounded-md border border-red-200 bg-gradient-to-br from-red-50 to-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wide text-red-700">Rechazos ocultos del {metricPeriod === "day" ? "dia" : "mes"}</p>
-              <p className="mt-2 text-4xl font-black text-red-700">{selectedCommercialSummary.hiddenRejections}</p>
-            </div>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-red-100 text-red-700">
-              <AlertTriangle size={22} />
-            </span>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-md bg-white/75 px-3 py-2 text-xs font-bold text-red-800">
-            <span>{selectedCommercialSummary.hiddenRejections ? "Requiere revision" : "Sin casos reportados"}</span>
-            <span className="rounded-full bg-red-100 px-2 py-1">Control</span>
-          </div>
-        </div>
-        <div className={`dashboard-card relative overflow-hidden rounded-md border p-4 shadow-sm ${activeShift ? "dashboard-live" : ""} ${
-          activeFailure
-            ? "border-red-200 bg-gradient-to-br from-red-50 to-white"
-            : activePauseEvent
-              ? "border-amber-200 bg-gradient-to-br from-amber-50 to-white"
-              : activeShift
-                ? "border-sky-200 bg-gradient-to-br from-sky-50 to-white"
-                : "border-slate-200 bg-gradient-to-br from-slate-50 to-white"
-        }`}>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className={`text-xs font-black uppercase tracking-wide ${activeFailure ? "text-red-700" : activePauseEvent ? "text-amber-700" : activeShift ? "text-sky-700" : "text-slate-600"}`}>Jornada</p>
-              <p className="mt-2 text-4xl font-black text-ink">{elapsedTime.slice(0, 5)}</p>
-            </div>
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-md ${
-              activeFailure
-                ? "bg-red-100 text-red-700"
-                : activePauseEvent
-                  ? "bg-amber-100 text-amber-700"
-                  : activeShift
-                    ? "bg-sky-100 text-sky-700"
-                    : "bg-slate-100 text-slate-600"
-            }`}>
-              <Timer size={22} />
-            </span>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-md bg-white/75 px-3 py-2 text-xs font-bold text-slate-700">
-            <span>{activeFailure ? "Falla activa" : activePauseEvent ? "Pausa activa" : activeShift ? activeShift.shiftType : "Sin iniciar"}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-1">{activeShift ? "En curso" : "Pendiente"}</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="ventas" className="mt-5 card p-4">
-        <div className="grid gap-3 md:grid-cols-2">
-          <button className="btn-primary justify-center" onClick={() => openModal("sale")}>
-            <Plus size={16} />
-            Subir venta
-          </button>
-          <button
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
-            onClick={() => openModal("hidden-rejection")}
-          >
-            Rechazo oculto
-          </button>
-        </div>
+      <section aria-label="Indicadores del período" className="grid gap-3 sm:grid-cols-2">
+        <MetricCard label={`Ventas del ${metricPeriod === "day" ? "día" : "mes"}`} value={String(selectedCommercialSummary.sales)} helper="Registros del período seleccionado" icon={<TrendingUp size={18} />} />
+        <MetricCard label="Rechazos ocultos" value={String(selectedCommercialSummary.hiddenRejections)} helper={selectedCommercialSummary.hiddenRejections ? "Registros del período seleccionado" : "Sin casos en el período"} icon={<AlertTriangle size={18} />} />
       </section>
 
       {showPerformancePanel ? (
@@ -1540,7 +1496,7 @@ export default function OperatorDashboard() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="text-xs font-black uppercase text-muted">Tu promedio actual</p>
-                      <p className={`mt-1 text-5xl font-black ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>{performance.salesPerHour.toFixed(2)}</p>
+                      <p className={`mt-1 text-5xl font-black ${hourlyDifference >= 0 ? "text-emerald-700" : "text-red-700"}`}>{performance.salesPerHour.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-lg font-semibold text-muted">de 1,00</span></p>
                       <p className="text-sm font-bold text-ink">ventas por hora</p>
                     </div>
                     <span className={`rounded-full px-3 py-1.5 text-xs font-black ${hourlyDifference >= 0 ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}`}>
@@ -1636,7 +1592,7 @@ export default function OperatorDashboard() {
       </section>
       ) : null}
 
-      <section id="jornada" className="dashboard-enter mt-6">
+      <section id="jornada" className="dashboard-enter mt-6 scroll-mt-20">
         <div className="overflow-hidden rounded-lg border border-line bg-white shadow-sm">
           <div className="grid gap-3 p-4 xl:grid-cols-[1.15fr_1fr]">
             <div className="space-y-3">

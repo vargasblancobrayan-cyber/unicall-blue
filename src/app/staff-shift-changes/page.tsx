@@ -17,7 +17,7 @@ import {
 import { generateTwoByTwoSchedule, toDateInputValue } from "@/lib/schedule";
 
 export default function StaffShiftChangesPage() {
-  const [month, setMonth] = useState("2026-06");
+  const [month, setMonth] = useState(() => toDateInputValue(new Date()).slice(0, 7));
   const [firstWorkDay, setFirstWorkDay] = useState("2026-06-03");
   const [requests, setRequests] = useState<ShiftChangeRequest[]>([]);
   const [query, setQuery] = useState("");
