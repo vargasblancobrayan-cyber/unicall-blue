@@ -1,11 +1,11 @@
 .accessStage {
-  background: radial-gradient(ellipse at bottom right, #2b4354, #172c43 55%, #12243a);
+  background: #dcebf4;
 }
 
 .accessCard {
   border: 1px solid #a5d8ff56;
-  background: #f8fafb;
-  box-shadow: 0 24px 72px #08152860;
+  background: #fcfdfe;
+  box-shadow: 0 22px 54px #274c7138, 0 4px 12px #274c7119;
 }
 
 .accessInput {
@@ -61,7 +61,55 @@
 }
 
 .storyPanel {
-  background: linear-gradient(145deg, #101e30 0%, #18334d 100%);
+  isolation: isolate;
+  z-index: 1;
+  background:
+    linear-gradient(105deg, #0a182be8 26%, #142d44d6 67%, #1747599e),
+    repeating-linear-gradient(140deg, #bfebff30 0 1px, transparent 1px 32px),
+    radial-gradient(ellipse at 98% 95%, #246c79, #162d49 66%);
+}
+
+.storyPanel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 52% 0 0 21%;
+  pointer-events: none;
+  background: repeating-radial-gradient(
+    ellipse at 100% 100%,
+    transparent 0 25px,
+    #a1e1ed25 26px 27px,
+    transparent 28px 44px
+  );
+  mask-image: linear-gradient(125deg, transparent 9%, black 80%);
+}
+
+.storyPanel::after {
+  content: "";
+  position: absolute;
+  inset: 0 -6px 0 auto;
+  width: 6px;
+  pointer-events: none;
+  background: linear-gradient(#34546c, #8dcbd1 49%, #486e89);
+  box-shadow: 5px 0 14px #2543603b;
+}
+
+.accessPanel {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 52% 39%, #f4faffba, transparent 58%),
+    radial-gradient(ellipse at 100% 100%, #9ac6dcb8, transparent 64%),
+    linear-gradient(145deg, #bfd9e9, #eaf3fa 56%, #bedce9);
+}
+
+.accessPanel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(circle, #608ba678 0.9px, transparent 1.2px) 0 0 / 18px 18px;
+  mask-image: linear-gradient(145deg, black, transparent 45%, transparent 60%, black);
 }
 
 .featureCard {

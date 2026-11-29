@@ -195,7 +195,7 @@ export default function LoginPage() {
 
   return (
     <main className={`relative isolate grid min-h-dvh overflow-hidden lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] ${styles.accessStage}`}>
-      <aside className={`relative hidden flex-col justify-center gap-8 border-r border-white/10 p-10 text-white lg:flex xl:p-16 ${styles.storyPanel}`}>
+      <aside className={`relative hidden flex-col justify-center gap-8 p-10 text-white lg:flex xl:p-16 ${styles.storyPanel}`}>
         <div className="mx-auto w-full max-w-xl">
           <div className="mb-12"><AppLogo inverse /></div>
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[#a8d7e1]">Plataforma de operaciones</p>
@@ -245,7 +245,7 @@ export default function LoginPage() {
         </div>
       </aside>
 
-      <section className="relative flex items-center justify-center px-4 py-8 sm:px-8 sm:py-12">
+      <section className={`relative flex items-center justify-center px-4 py-8 sm:px-8 sm:py-12 ${styles.accessPanel}`}>
         {welcome ? (
           <div className={`w-full max-w-[460px] overflow-hidden rounded-2xl ${styles.accessCard} ${styles.welcomeEntry}`}>
             <div className={`flex items-center justify-between gap-4 px-6 py-5 sm:px-8 ${styles.accessBanner}`}>
